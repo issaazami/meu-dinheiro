@@ -1,0 +1,60 @@
+package app.meudinheiro;
+
+import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import java.util.Calendar;
+
+/** Lembrete diário. Também religa o alarme quando o celular reinicia. */
+public class Lembrete extends BroadcastReceiver {
+    private static final String TOCAR = "app.meudinheiro.TOCAR";
+    private static final String[] FRASES = {
+        "O Pix tá te olhando. Bora anotar o dia? 👀",
+        "Cinco segundos: valor, categoria, pronto.",
+        "Uber, lanche, mercado… quem foi hoje?",
+        "Seu dinheiro foi passear. Anota pra onde.",
+        "Gasto anotado não vira mistério em janeiro. 🕵️",
+        "A Shopee não vai te lembrar disso. Eu vou.",
+        "Se não gastou nada hoje, só vim dar parabéns. 💅"
+    };
+
+    static String hora(Context c) {
+        return c.getSharedPreferences("app", 0).getString("hora", "20:40");
+    }
+
+    static void definir(Context c, String h) {
+        if (h == null || !h.matches("([01]\\d|2[0-3]):[0-5]\\d")) return;
+        c.getSharedPreferences("app", 0).edit().putString("hora", h).apply();
+        agendar(c);
+    }
+
+    static void agendar(Context c) {
+        String[] h = hora(c).split(":");
+        Calendar q = Calendar.getInstance();
+        q.set(Calendar.HOUR_OF_DAY, Integer.parseInt(h[0]));
+        q.set(Calendar.MINUTE, Integer.parseInt(h[1]));
+        q.set(Calendar.SECOND, 0);
+        q.set(Calendar.MILLISECOND, 0);
+        if (q.getTimeInMillis() <= System.currentTimeMillis()) q.add(Calendar.DAY_OF_MONTH, 1);
+        PendingIntent p = PendingIntent.getBroadcast(c, 0, new Intent(c, Lembrete.class).setAction(TOCAR), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        c.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, q.getTimeInMillis(), p);
+    }
+
+    @Override public void onReceive(Context c, Intent i) {
+        if (TOCAR.equals(i.getAction())) avisar(c);
+        agendar(c);
+    }
+
+    private static void avisar(Context c) {
+        NotificationManager n = c.getSystemService(NotificationManager.class);
+        n.createNotificationChannel(new NotificationChannel("lembrete", "Lembrete diário", NotificationManager.IMPORTANCE_DEFAULT));
+        PendingIntent abre = PendingIntent.getActivity(c, 1, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        String f = FRASES[Calendar.getInstance().get(Calendar.DAY_OF_YEAR) % FRASES.length];
+        n.notify(1, new Notification.Builder(c, "lembrete").setSmallIcon(R.drawable.aviso).setContentTitle("Gastou hoje?").setContentText(f).setContentIntent(abre).setAutoCancel(true).build());
+    }
+}
