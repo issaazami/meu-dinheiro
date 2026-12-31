@@ -2,11 +2,11 @@
 (() => {
   const A = window.Android, $ = i => document.getElementById(i);
   document.head.insertAdjacentHTML('beforeend', `<style>
-  dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);width:min(440px,calc(100vw - 28px));padding:24px;max-height:90vh;overflow:auto}dialog::backdrop{background:#24071acc}
+  dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);width:min(440px,calc(100vw - 28px));padding:24px;max-height:90vh;overflow:auto}dialog::backdrop{background:#06231acc}
   dialog h2{margin:0 0 8px;font-size:26px;line-height:1.1}dialog form,dialog .p{display:grid;gap:12px;margin-top:14px}dialog button.s{background:var(--ink);color:var(--on)}
   #eng{margin-top:16px;width:100%;background:none;font-size:15px}.ach{border-top:1px solid var(--track);padding:12px 0}.ach p{font-size:15px;margin-bottom:8px;overflow-wrap:anywhere}.ach div{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:6px}.ach button{padding:8px 4px;font-size:14px}</style>`);
   document.body.insertAdjacentHTML('beforeend', `
-  <dialog id="dl1"><h2>Entrar</h2><p>Use a mesma conta no site e no celular.</p><form id="lf"><label>E-mail<input id="l-e" type="email" autocomplete="username" required></label><label>Senha<input id="l-s" type="password" autocomplete="current-password" minlength="8" required></label><button class="s">Entrar</button><button type="button" id="l-c">Criar conta</button><p id="l-m" role="status"></p></form></dialog>
+  <dialog id="dl1"><h2>MoneYA</h2><p>Use a mesma conta no site e no celular.</p><form id="lf"><label>E-mail<input id="l-e" type="email" autocomplete="username" required></label><label>Senha<input id="l-s" type="password" autocomplete="current-password" minlength="8" required></label><button class="s">Entrar</button><button type="button" id="l-c">Criar conta</button><p id="l-m" role="status"></p></form></dialog>
   <dialog id="dl2"><h2>Ajustes</h2><p id="a-st" role="status"></p><p id="a-em"></p><p id="a-dica" style="margin-top:10px;font-weight:600"></p><div class="p">
     <div id="a-and" class="p" hidden><label>Lembrete todo dia às<input id="a-h" type="time"></label><button id="a-n">Ler gastos das notificações do banco</button></div>
     <button id="a-i">Importar dados</button><input id="a-f" type="file" accept=".json,application/json,text/plain" hidden><button id="a-x">Exportar cópia</button><button id="a-s">Sair da conta</button><button class="s" id="a-ok">Fechar</button></div></dialog>`);

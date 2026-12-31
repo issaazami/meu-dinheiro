@@ -14,13 +14,13 @@ import java.util.Calendar;
 public class Lembrete extends BroadcastReceiver {
     private static final String TOCAR = "app.meudinheiro.TOCAR";
     private static final String[] FRASES = {
-        "O Pix tá te olhando. Bora anotar o dia? 👀",
-        "Cinco segundos: valor, categoria, pronto.",
-        "Uber, lanche, mercado… quem foi hoje?",
-        "Seu dinheiro foi passear. Anota pra onde.",
-        "Gasto anotado não vira mistério em janeiro. 🕵️",
+        "Amor, e esse Uber aí? Vai anotar ou fingir demência?",
+        "Eu sou rica sim, e rica sabe pra onde foi. Anota aí. 💅",
+        "O universo faz a parte dele. A sua são cinco segundos. ✨",
         "A Shopee não vai te lembrar disso. Eu vou.",
-        "Se não gastou nada hoje, só vim dar parabéns. 💅"
+        "Prestação de contas com a diretoria. A diretoria é você.",
+        "Gasto anotado não vira mistério no fim do mês. 🕵️",
+        "Não gastou nada hoje? Só vim aplaudir. 👏"
     };
 
     static String hora(Context c) {
@@ -55,6 +55,6 @@ public class Lembrete extends BroadcastReceiver {
         n.createNotificationChannel(new NotificationChannel("lembrete", "Lembrete diário", NotificationManager.IMPORTANCE_DEFAULT));
         PendingIntent abre = PendingIntent.getActivity(c, 1, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String f = FRASES[Calendar.getInstance().get(Calendar.DAY_OF_YEAR) % FRASES.length];
-        n.notify(1, new Notification.Builder(c, "lembrete").setSmallIcon(R.drawable.aviso).setContentTitle("Gastou hoje?").setContentText(f).setContentIntent(abre).setAutoCancel(true).build());
+        n.notify(1, new Notification.Builder(c, "lembrete").setSmallIcon(R.drawable.aviso).setContentTitle("MoneYA").setContentText(f).setContentIntent(abre).setAutoCancel(true).build());
     }
 }
