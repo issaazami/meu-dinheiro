@@ -23,6 +23,16 @@ public class Lembrete extends BroadcastReceiver {
         "Não gastou nada hoje? Só vim aplaudir. 👏"
     };
 
+    private static final String[] LEVES = {
+        "Bora anotar o dia? São cinco segundos.",
+        "O dinheiro foi passear hoje? Anota pra onde.",
+        "O universo faz a parte dele. A sua é anotar. ✨",
+        "Gasto anotado não vira mistério no fim do mês. 🕵️",
+        "Lanche, mercado, Uber… quem foi hoje?",
+        "Prestação de contas com a diretoria. A diretoria é você.",
+        "Não gastou nada hoje? Só vim aplaudir. 👏"
+    };
+
     static String hora(Context c) {
         return c.getSharedPreferences("app", 0).getString("hora", "20:40");
     }
@@ -54,7 +64,8 @@ public class Lembrete extends BroadcastReceiver {
         NotificationManager n = c.getSystemService(NotificationManager.class);
         n.createNotificationChannel(new NotificationChannel("lembrete", "Lembrete diário", NotificationManager.IMPORTANCE_DEFAULT));
         PendingIntent abre = PendingIntent.getActivity(c, 1, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        String f = FRASES[Calendar.getInstance().get(Calendar.DAY_OF_YEAR) % FRASES.length];
+        String[] l = "leve".equals(c.getSharedPreferences("app", 0).getString("voz", "ela")) ? LEVES : FRASES;
+        String f = l[Calendar.getInstance().get(Calendar.DAY_OF_YEAR) % l.length];
         n.notify(1, new Notification.Builder(c, "lembrete").setSmallIcon(R.drawable.aviso).setContentTitle("MoneYA").setContentText(f).setContentIntent(abre).setAutoCancel(true).build());
     }
 }

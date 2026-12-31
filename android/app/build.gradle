@@ -7,7 +7,13 @@ android {
         minSdk 26
         targetSdk 34
         versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
-        versionName '1.1'
+        versionName '1.2'
+    }
+    // Dois apps do mesmo código: o da Giu (ícone da diva) e o geral.
+    flavorDimensions 'quem'
+    productFlavors {
+        geral { dimension 'quem'; manifestPlaceholders = [icone: '@mipmap/icone_moneya'] }
+        giu { dimension 'quem'; applicationIdSuffix '.giu'; manifestPlaceholders = [icone: '@mipmap/icone'] }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     // O app usa os mesmos arquivos do site.

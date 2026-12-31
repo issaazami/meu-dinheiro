@@ -98,6 +98,7 @@ public class MainActivity extends Activity {
     private class Ponte {
         @JavascriptInterface public String lembrete() { return Lembrete.hora(MainActivity.this); }
         @JavascriptInterface public void definirLembrete(String h) { Lembrete.definir(MainActivity.this, h); }
+        @JavascriptInterface public void definirVoz(String v) { getSharedPreferences("app", 0).edit().putString("voz", "leve".equals(v) ? "leve" : "ela").apply(); }
         @JavascriptInterface public String pendentes() { return Achados.ler(MainActivity.this); }
         @JavascriptInterface public void resolver(String id) { Achados.tirar(MainActivity.this, id); }
         @JavascriptInterface public boolean temAcesso() {
