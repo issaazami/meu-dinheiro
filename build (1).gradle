@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.meudinheiro'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'app.meudinheiro'
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName '1.1'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    // O app usa os mesmos arquivos do site.
+    sourceSets { main { assets.srcDirs = ['../../web'] } }
+    lint { abortOnError false }
+}
