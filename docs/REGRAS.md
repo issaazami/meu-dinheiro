@@ -1,14 +1,14 @@
 # Regras financeiras e de sincronização — propostas
 
-**Status geral:** todas as regras abaixo estão em **proposta** e aguardam aprovação da Giu.  
+**Status geral:** regras registradas conforme as decisões da Giu; os pontos ainda pendentes estão listados ao final.  
 **Base:** `docs/REVISAO_TECNICA.md`, seção 6.  
 **Escopo:** definição de comportamento do produto. Os valores dos exemplos são fictícios e não representam dados reais.
 
-> O significado de “Guardado hoje” na Regra 1 foi definido pela Giu. As demais regras continuam como propostas.
+> As Regras 1, 2, 4, 5 e 6 refletem as decisões já informadas pela Giu. A Regra 3 e os pontos listados ao final ainda precisam de definição.
 
 ## Regra 1 — Guardado hoje
 
-**Status: proposta — significado definido pela Giu**
+**Status: definição confirmada pela Giu**
 
 “Guardado hoje” representa o saldo real informado pelo usuário. Sempre que um novo valor for informado, o sistema deve atualizar o saldo e usar o valor mais recente como ponto de partida para as próximas projeções. A atualização não deve alterar os períodos anteriores.
 
@@ -17,22 +17,22 @@
 1. Em 15/06/2027, a pessoa informa que possui R$ 8.000. **Resultado esperado:** as próximas projeções partem desse saldo; os períodos anteriores permanecem inalterados.
 2. Em 20/06/2027, a pessoa atualiza o saldo para R$ 8.500. **Resultado esperado:** as próximas projeções passam a partir de R$ 8.500; os períodos anteriores permanecem inalterados.
 
-## Regra 2 — Mês encerrado: planejado ou realizado
+## Regra 2 — Período encerrado: planejado ou realizado
 
-**Status: proposta**
+**Status: definição confirmada pela Giu**
 
-Nos períodos já ocorridos, o sistema deve recalcular somente o que efetivamente aconteceu, com base nos lançamentos realizados. O planejamento dos períodos futuros não deve ser alterado por causa dessas atualizações. Quando houver diferença ou atualização relevante em relação ao previsto, o sistema deve apresentar uma observação ao usuário.
+Nos períodos que já aconteceram, o sistema deve recalcular os valores considerando somente o que efetivamente ocorreu e foi registrado. Os períodos futuros não devem ser alterados por esse recálculo. Quando houver diferença relevante em relação ao planejamento, o sistema deve apresentar uma observação ao usuário.
 
 **Exemplos**
 
-1. O planejamento de abril previa R$ 2.000 em despesas, mas os lançamentos realizados somaram R$ 2.300. **Resultado esperado:** o sistema atualiza abril com base nos R$ 2.300 efetivamente realizados e apresenta uma observação sobre a diferença em relação ao previsto.
-2. Uma despesa planejada não aconteceu. **Resultado esperado:** o sistema recalcula somente o período que já aconteceu, considerando o que realmente ocorreu, e apresenta uma observação quando necessário. Os períodos futuros permanecem como estavam.
+1. O planejamento de abril previa R$ 2.000 em despesas, mas os lançamentos realizados somaram R$ 2.300. **Resultado esperado:** abril é recalculado com base nos R$ 2.300 realizados, e o sistema apresenta uma observação sobre a diferença em relação ao previsto.
+2. Uma despesa planejada não aconteceu. **Resultado esperado:** o período encerrado considera apenas o que realmente aconteceu; os períodos futuros permanecem como estavam.
 
 ## Regra 3 — Cartão de crédito e pagamento da fatura
 
-**Status: proposta**
+**Status: parcialmente definida — falta detalhar estornos**
 
-A despesa do cartão deve ser contabilizada na data da compra, e não novamente na data do pagamento da fatura. O pagamento da fatura deve ser registrado como liquidação de uma obrigação, sem gerar uma segunda despesa no orçamento ou no fluxo de gastos. Estornos devem reduzir o valor da compra correspondente. Compras parceladas devem seguir a regra específica da Regra 4.
+A despesa do cartão deve ser contabilizada uma única vez, sem duplicidade no pagamento da fatura. O pagamento da fatura deve ser registrado como liquidação de uma obrigação, sem gerar uma segunda despesa. Compras parceladas devem seguir a Regra 4: cada parcela é considerada no período correspondente. Compras não parceladas são consideradas na data da compra. Estornos devem reduzir o valor da compra correspondente e não podem ser classificados como renda comum.
 
 **Exemplos**
 
@@ -41,7 +41,7 @@ A despesa do cartão deve ser contabilizada na data da compra, e não novamente 
 
 ## Regra 4 — Compras parceladas importadas do banco
 
-**Status: proposta**
+**Status: definição confirmada pela Giu — importação automática**
 
 A integração bancária deve identificar automaticamente compras parceladas e importar suas parcelas para o MoneYA, vinculadas à compra original e identificadas pela sequência (por exemplo, 1/6, 2/6). Cada parcela deve ser considerada no mês correspondente, sem lançar novamente o valor total da compra como uma despesa adicional. Se o banco fornecer dados incompletos, o sistema deve importar somente o que for possível identificar e sinalizar que a sequência está incompleta, sem inventar parcelas, datas ou valores. As parcelas importadas devem ficar disponíveis no controle de parcelas e dívidas, além de serem consideradas nos respectivos períodos do planejamento financeiro.
 
@@ -52,7 +52,7 @@ A integração bancária deve identificar automaticamente compras parceladas e i
 
 ## Regra 5 — Conta conjunta: pagador, divisão e acerto
 
-**Status: proposta**
+**Status: definição confirmada pela Giu — divisão opcional**
 
 “Quem lançou” e “quem pagou” devem ser informações distintas. O pagador deve ser selecionável entre os membros ativos da conta conjunta. A divisão da despesa deve ser uma opção escolhida pelo usuário no lançamento. O sistema pode oferecer divisão igualitária, por percentuais ou por valores específicos, sem impor uma divisão padrão. O acerto entre membros deve ser registrado como transferência/liquidação, sem criar nova despesa. Despesas sem pagador válido devem permanecer visíveis e ser sinalizadas para correção; nunca podem desaparecer dos cálculos.
 
@@ -63,7 +63,7 @@ A integração bancária deve identificar automaticamente compras parceladas e i
 
 ## Regra 6 — Conflitos de sincronização entre aparelhos
 
-**Status: proposta**
+**Status: definição confirmada pela Giu**
 
 Alterações em campos diferentes do mesmo registro devem ser conciliadas sem apagar mudanças independentes. Para alterações concorrentes no mesmo campo, o sistema não deve escolher ou sobrescrever uma versão silenciosamente. Deve preservar as duas versões e apresentar o conflito ao usuário, que escolhe qual informação manter. Exclusões devem gerar um marcador de exclusão (tombstone) e prevalecer sobre edições antigas, impedindo que o registro reapareça. Restaurar um item excluído deve ser uma ação explícita do usuário.
 
@@ -76,10 +76,9 @@ A sincronização deve isolar os dados por conta e contexto (individual ou conju
 
 ---
 
-## Decisões ainda necessárias antes da aprovação
+## Pontos ainda pendentes
 
-- **Regra 3:** confirmar como tratar estorno parcial e estorno recebido em mês diferente da compra.
-
+- **Regra 3:** definir o tratamento de estorno parcial e de estorno recebido em mês diferente da compra.
 - **Regra 5:** definir como tratar a saída de um membro com acertos em aberto.
 
-**Próximo passo:** a Giu revisa e aprova, altera ou rejeita cada proposta. Somente depois da aprovação as regras devem ser consideradas especificação válida para implementação.
+Esses pontos não alteram as decisões já registradas, mas precisam ser definidos antes de implementar os respectivos cenários.
