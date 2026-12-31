@@ -77,9 +77,15 @@
   window.MD = {
     db, sync, problema, estado: () => estado, ouve: f => ouvintes.add(f), logada: () => !!ses && !ses.vencida, email: () => ses?.email || '', vazio: () => !D['config/main'], pendentes: () => Object.keys(out).length,
     entrar: (email, password) => auth('token?grant_type=password', { email, password }), criar: (email, password) => auth('signup', { email, password }),
+    tem: p => p in D, lista: c => Object.keys(D).filter(p => p.startsWith(c + '/')).map(p => D[p]),
+    banco: async corpo => {
+      const r = await fetch(url + '/functions/v1/banco', { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+      if (r.status === 404) throw new Error('A ligação com o banco ainda não foi criada no Supabase.');
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'O Supabase respondeu ' + r.status); return j;
+    },
     exportar: () => JSON.stringify(D, null, 1),
     importar: t => {
-      const j = JSON.parse(t), ok = Object.entries(j).filter(([p, v]) => /^(config|itens|lanc|pend)\/[\w-]{1,60}$/.test(p) && v && typeof v === 'object' && !Array.isArray(v));
+      const j = JSON.parse(t), ok = Object.entries(j).filter(([p, v]) => /^(config|itens|lanc|pend|ign|banco)\/[\w-]{1,60}$/.test(p) && v && typeof v === 'object' && !Array.isArray(v));
       if (!ok.length || !j['config/main']) throw new Error('Esse arquivo não é do Meu dinheiro.');
       ok.forEach(([p, v]) => { D[p] = v; out[p] = ++n }); grava(); return ok.length;
     },

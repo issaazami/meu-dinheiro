@@ -8,7 +8,7 @@
   document.body.insertAdjacentHTML('beforeend', `
   <dialog id="dl1"><h2>MoneYA</h2><p>Use a mesma conta no site e no celular.</p><form id="lf"><label>E-mail<input id="l-e" type="email" autocomplete="username" required></label><label>Senha<input id="l-s" type="password" autocomplete="current-password" minlength="8" required></label><button class="s">Entrar</button><button type="button" id="l-c">Criar conta</button><p id="l-m" role="status"></p></form></dialog>
   <dialog id="dl2"><h2>Ajustes</h2><p id="a-st" role="status"></p><p id="a-em"></p><p id="a-dica" style="margin-top:10px;font-weight:600"></p><div class="p">
-    <div id="a-and" class="p" hidden><label>Lembrete todo dia às<input id="a-h" type="time"></label><button id="a-n">Ler gastos das notificações do banco</button></div>
+    <div id="a-and" class="p" hidden><label>Lembrete todo dia às<input id="a-h" type="time"></label></div>
     <button id="a-i">Importar dados</button><input id="a-f" type="file" accept=".json,application/json,text/plain" hidden><button id="a-x">Exportar cópia</button><button id="a-s">Sair da conta</button><button class="s" id="a-ok">Fechar</button></div></dialog>`);
   $('hoje').insertAdjacentHTML('beforeend', '<button id="eng">Ajustes e sincronização</button>');
   $('pia').insertAdjacentHTML('afterend', '<div class="card" id="achei" hidden><b>Achei no banco</b><p>Escolhe a categoria ou ignora.</p><div id="achl"></div></div>');
@@ -19,13 +19,13 @@
   $('l-c').onclick = () => $('lf').reportValidity() && vai(MD.criar);
   $('dl1').addEventListener('cancel', e => e.preventDefault());
 
-  const abre = () => { $('a-st').textContent = MD.estado() + '.'; $('a-em').textContent = MD.email(); if (A) { $('a-and').hidden = false; $('a-h').value = A.lembrete(); $('a-n').textContent = A.temAcesso() ? 'Leitura de notificações ligada' : 'Ler gastos das notificações do banco' } $('dl2').open || $('dl2').showModal() };
+  const abre = () => { $('a-st').textContent = MD.estado() + '.'; $('a-em').textContent = MD.email(); if (A) { $('a-and').hidden = false; $('a-h').value = A.lembrete(); } $('dl2').open || $('dl2').showModal() };
   $('eng').onclick = abre; $('a-ok').onclick = () => $('dl2').close(); MD.ouve(t => $('a-st').textContent = t + '.');
   $('a-i').onclick = () => $('a-f').click();
   $('a-f').onchange = async e => { try { const n = MD.importar(await e.target.files[0].text()); $('a-st').textContent = n + ' itens importados. Enviando…'; await MD.sync(); location.reload() } catch (x) { $('a-st').textContent = x instanceof SyntaxError ? 'Não consegui ler esse arquivo.' : x.message } };
   $('a-x').onclick = () => { if (A) return A.exportar(MD.exportar()); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([MD.exportar()], { type: 'application/json' })); a.download = 'meu-dinheiro.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) };
   $('a-s').onclick = e => { const b = e.target; if (b.dataset.ok) return MD.sair(); b.dataset.ok = 1; b.textContent = MD.pendentes() ? 'Tem gasto não enviado. Sair mesmo?' : 'Sair mesmo?'; setTimeout(() => { delete b.dataset.ok; b.textContent = 'Sair da conta' }, 4000) };
-  if (A) { $('a-h').onchange = e => e.target.value && A.definirLembrete(e.target.value); $('a-n').onclick = () => A.abrirAcesso() }
+  if (A) { $('a-h').onchange = e => e.target.value && A.definirLembrete(e.target.value); }
 
   const loc = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') };
   const R = v => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
