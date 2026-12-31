@@ -1,0 +1,35 @@
+name: Arrumar pastas
+on:
+  push: { branches: [main], paths: ['.github/workflows/arrumar.yml'] }
+  workflow_dispatch:
+permissions: { contents: write, actions: write }
+jobs:
+  arrumar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leva cada arquivo pra sua pasta
+        run: |
+          M=android/app/src/main
+          leva() { if [ -f "$1" ]; then mkdir -p "$2"; mv -f "$1" "$2/$3"; fi; }
+          for f in config.js extra.js index.html sw.js sync.js manifest.webmanifest icone-192.png icone-512.png; do leva $f web $f; done
+          for f in Achados Leitor Lembrete MainActivity Notificacoes; do leva $f.java $M/java/app/meudinheiro $f.java; done
+          leva AndroidManifest.xml $M AndroidManifest.xml
+          leva aviso.xml $M/res/drawable aviso.xml
+          leva icone_frente.png $M/res/drawable-nodpi icone_frente.png
+          leva icone.xml $M/res/mipmap-anydpi-v26 icone.xml
+          leva tema.xml $M/res/values tema.xml
+          leva settings.gradle android settings.gradle
+          for f in build.gradle 'build (1).gradle'; do
+            if [ -f "$f" ]; then if grep -q applicationId "$f"; then leva "$f" android/app build.gradle; else leva "$f" android build.gradle; fi; fi
+          done
+          rm -f web/icone.svg $M/res/drawable/icone.xml
+      - name: Salva e publica
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Arruma as pastas do MoneYA"
+          git push
+          gh workflow run publicar.yml --ref main
