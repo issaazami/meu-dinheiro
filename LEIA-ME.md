@@ -1,4 +1,4 @@
-# Meu dinheiro
+# MoneYA
 
 Site e app Android que mostram os mesmos dados. O site e o app usam os arquivos da pasta `web`; os dados ficam no seu Supabase.
 
@@ -15,20 +15,23 @@ Site e app Android que mostram os mesmos dados. O site e o app usam os arquivos 
 
 **Nunca envie o `meus-dados.json` pro GitHub.** O repositório é público.
 
+## Mais de uma pessoa
+Cada um cria a própria conta e monta o próprio app no primeiro acesso. Ninguém vê os dados do outro.
+
+## Conta conjunta
+Rode `supabase/conjunta.sql` no SQL Editor (depois do `banco.sql`). No app, toque em **Conjunta** pra abrir uma ou entrar com um convite.
+
 ## 3. Primeiro acesso
 1. Abra o site e toque em **Criar conta**. Se chegar um e-mail, confirme (a página que abre depois pode dar erro, tudo bem) e toque em **Entrar**.
 2. **Importar dados** e escolha o `meus-dados.json`. Faça isso uma vez só, no site.
-3. No Supabase, em **Authentication**, desligue a opção de permitir novos cadastros.
+3. Quando todo mundo que vai usar já tiver conta, no Supabase, em **Authentication**, desligue a opção de permitir novos cadastros.
 
 ## 4. Celular
-1. No GitHub, abra **Releases** pelo celular e baixe `meu-dinheiro.apk`. O Android vai pedir pra permitir a instalação.
+1. No GitHub, abra **Releases** pelo celular e baixe `moneya-giu.apk` (o da Giu) ou `moneya.apk` (o de todo mundo). O Android vai pedir pra permitir a instalação.
 2. Entre com a mesma conta. Não precisa importar de novo.
-3. **Ajustes > Ler gastos das notificações do banco** e ligue o Meu dinheiro. Se aparecer bloqueado: Configurações do Android > Apps > Meu dinheiro > menu de três pontos > **Permitir configurações restritas**, e tente de novo.
 4. Se o lembrete atrasar, tire o app da economia de bateria.
 
 ## Bom saber
 - Sem internet, tudo fica salvo no aparelho e sobe depois.
-- O texto das notificações não sai do celular. Só vai pro banco o gasto que você confirmar: valor, data e categoria.
-- Bancos lidos: Nubank, Inter, PicPay e Mercado Pago. As regras ficam em `Leitor.java` e a lista em `Notificacoes.java`.
 - Cada APK novo sai com outra assinatura: pra atualizar, desinstale o antigo e instale o novo. Os dados voltam quando você entrar. O **site** atualiza sozinho.
 - Projeto grátis do Supabase pode ser pausado depois de uns dias sem uso. Se parar de sincronizar, reative no painel deles.
