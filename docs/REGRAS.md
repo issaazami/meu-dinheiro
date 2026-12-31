@@ -1,23 +1,21 @@
 # Regras financeiras e de sincronização — propostas
 
-**Status geral:** todas as regras abaixo estão em **proposta** e aguardam aprovação integral da Giu.  
+**Status geral:** todas as regras abaixo estão em **proposta** e aguardam aprovação da Giu.  
 **Base:** `docs/REVISAO_TECNICA.md`, seção 6.  
 **Escopo:** definição de comportamento do produto. Os valores dos exemplos são fictícios e não representam dados reais.
 
-> Nenhuma regra deste documento está totalmente aprovada para implementação. A definição de “Guardado hoje” na Regra 1 foi confirmada pela Giu; os detalhes restantes ainda precisam de validação.
+> O significado de “Guardado hoje” na Regra 1 foi definido pela Giu. As demais regras continuam como propostas.
 
-## Regra 1 — Referência de “Guardado hoje”
+## Regra 1 — Guardado hoje
 
-**Status: proposta — significado confirmado pela Giu; cálculo da projeção ainda pendente**
+**Status: proposta — significado definido pela Giu**
 
-“Guardado hoje” representa o saldo real informado pelo usuário na data em que o valor foi registrado. O sistema deve armazenar o valor e sua data de referência. A projeção deve partir desse saldo e considerar somente as movimentações posteriores à data de referência, sem somar novamente períodos já contemplados no saldo.
-
-O saldo informado não representa quanto foi guardado durante o mês nem uma meta para o fim do mês: representa quanto existe de fato naquela data.
+“Guardado hoje” representa o saldo real informado pelo usuário. Sempre que um novo valor for informado, o sistema deve atualizar o saldo e usar o valor mais recente como ponto de partida para as próximas projeções. A atualização não deve alterar os períodos anteriores.
 
 **Exemplos**
 
-1. Em 01/06/2027, a pessoa informa “Guardado hoje” de R$ 10.000. A projeção indica uma sobra mensal de R$ 2.000. **Resultado esperado:** junho parte de R$ 10.000 e dezembro projeta R$ 22.000, considerando sete acréscimos de R$ 2.000, de junho a dezembro.
-2. Em 15/06/2027, a pessoa informa R$ 8.000. O sistema não deve recalcular janeiro a maio usando esse valor. **Resultado esperado:** os meses anteriores permanecem históricos; a projeção parte dos R$ 8.000 na data de 15/06 e considera apenas os movimentos posteriores. A forma de calcular a sobra de junho (proporcional aos dias restantes ou por período mensal) ainda depende de decisão.
+1. Em 15/06/2027, a pessoa informa que possui R$ 8.000. **Resultado esperado:** as próximas projeções partem desse saldo; os períodos anteriores permanecem inalterados.
+2. Em 20/06/2027, a pessoa atualiza o saldo para R$ 8.500. **Resultado esperado:** as próximas projeções passam a partir de R$ 8.500; os períodos anteriores permanecem inalterados.
 
 ## Regra 2 — Mês encerrado: planejado ou realizado
 
@@ -80,7 +78,6 @@ A sincronização deve isolar os dados por conta e contexto (individual ou conju
 
 ## Decisões ainda necessárias antes da aprovação
 
-- **Regra 1:** confirmar como o mês da data de referência deve ser projetado quando o saldo é informado no meio do mês: proporcional aos dias restantes ou por períodos mensais completos.
 - **Regra 2:** confirmar se a projeção do mês atual deve considerar compromissos futuros cadastrados além da média/planejamento.
 - **Regra 3:** confirmar como tratar estorno parcial e estorno recebido em mês diferente da compra.
 - **Regra 4:** confirmar se parcelas importadas devem aparecer também em Dívidas, ou somente no fluxo mensal de despesas, evitando duplicidade.
