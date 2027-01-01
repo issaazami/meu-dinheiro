@@ -1,7 +1,8 @@
 // Guarda tudo no aparelho e sincroniza com o Supabase. Funciona sem internet.
 (() => {
   const G = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
-  const S = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  let saindo = false; // depois de sair, uma sincronização no meio do caminho não pode gravar os dados de volta
+  const S = (k, v) => saindo || localStorage.setItem(k, JSON.stringify(v));
   const INI = '1970-01-01T00:00:00Z', C = window.MD_CFG || {}, url = (C.url || '').trim().replace(/\/+$/, ''), key = (C.key || '').trim();
   let ses = G('md.ses', null);
   // Tudo fica separado por pessoa e, dentro dela, por conta. Um login nunca enxerga os dados de outro.
@@ -267,12 +268,12 @@
     sair: async () => {
       // Encerra a sessão também no servidor, se der.
       try { await Promise.race([fetch(url + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + ses.a } }), new Promise(r => setTimeout(r, 2000))]) } catch {}
-      Object.keys(localStorage).filter(k => k.startsWith(U) || k === 'md.ses').forEach(k => localStorage.removeItem(k)); location.reload();
+      saindo = true; Object.keys(localStorage).filter(k => k.startsWith(U) || k === 'md.ses').forEach(k => localStorage.removeItem(k)); location.reload();
     }
   };
   // Outra aba mudou alguma coisa.
   addEventListener('storage', e => {
-    if (e.key === 'md.ses' || e.key === null) { const s = G('md.ses', null); if ((s?.uid || '') !== dono) return location.reload(); ses = s }
+    if (e.key === 'md.ses' || e.key === null) { const s = G('md.ses', null); if ((s?.uid || '') !== dono) { saindo = true; return location.reload() } ses = s }
     if (e.key === K) { const a = Object.keys(D); le(); avisa(new Set([...a, ...Object.keys(D)])) }
   });
   addEventListener('online', sync); addEventListener('focus', sync);

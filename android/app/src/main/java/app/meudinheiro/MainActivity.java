@@ -2,12 +2,15 @@ package app.meudinheiro;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.KeyguardManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.Settings;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -23,10 +26,13 @@ import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     private static final String HOST = "app.meudinheiro.invalid";
-    private static final int ESCOLHER = 1, SALVAR = 2;
+    private static final int ESCOLHER = 1, SALVAR = 2, DESTRAVAR = 4;
+    private static final long FOLGA = 60000; // tempo fora do app sem pedir a senha de novo
     private WebView web;
     private ValueCallback<Uri[]> arquivo;
     private String paraSalvar;
+    private boolean travado, pedindo;
+    private long saiu = -FOLGA;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -59,6 +65,9 @@ public class MainActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Ponte(), "Android");
+        travado = travaLigada();
+        if (travado) web.setVisibility(View.INVISIBLE);
+        esconderDosRecentes();
         web.loadUrl("https://" + HOST + "/index.html");
         Lembrete.agendar(this);
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 3);
@@ -78,6 +87,11 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int req, int res, Intent d) {
         super.onActivityResult(req, res, d);
+        if (req == DESTRAVAR) {
+            pedindo = false;
+            if (res == RESULT_OK) destravar(); else moveTaskToBack(true);
+            return;
+        }
         Uri u = res == RESULT_OK && d != null ? d.getData() : null;
         if (req == ESCOLHER && arquivo != null) {
             arquivo.onReceiveValue(u == null ? null : new Uri[]{u});
@@ -90,6 +104,30 @@ public class MainActivity extends Activity {
         }
     }
 
+    private KeyguardManager guarda() { return getSystemService(KeyguardManager.class); }
+    private boolean travaLigada() { return getSharedPreferences("app", 0).getBoolean("trava", false) && guarda().isDeviceSecure(); }
+    private void destravar() { travado = false; web.setVisibility(View.VISIBLE); }
+
+    /** Com a trava ligada, a lista de apps recentes não mostra os valores. */
+    private void esconderDosRecentes() { if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!travaLigada()); }
+
+    /** Pede a digital, o rosto ou a senha do próprio celular. O app não vê nem guarda nada disso. */
+    @SuppressWarnings("deprecation")
+    private void pedirSenha() {
+        Intent i = guarda().createConfirmDeviceCredentialIntent("MoneYA", "Confirme que é você");
+        if (i == null) { destravar(); return; } // o celular ficou sem bloqueio de tela
+        pedindo = true;
+        startActivityForResult(i, DESTRAVAR);
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        if (pedindo) return;
+        if (travaLigada() && SystemClock.elapsedRealtime() - saiu >= FOLGA) { travado = true; web.setVisibility(View.INVISIBLE); }
+        if (travado) pedirSenha();
+    }
+    @Override protected void onStop() { if (!travado) saiu = SystemClock.elapsedRealtime(); super.onStop(); }
+
     @Override protected void onResume() { super.onResume(); web.onResume(); }
     @Override protected void onPause() { web.onPause(); super.onPause(); }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
@@ -99,6 +137,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String lembrete() { return Lembrete.hora(MainActivity.this); }
         @JavascriptInterface public void definirLembrete(String h) { Lembrete.definir(MainActivity.this, h); }
         @JavascriptInterface public void definirVoz(String v) { getSharedPreferences("app", 0).edit().putString("voz", "leve".equals(v) ? "leve" : "ela").apply(); }
+        /** "sim", "nao" ou "sem" (o celular não tem bloqueio de tela). */
+        @JavascriptInterface public String trava() { return !guarda().isDeviceSecure() ? "sem" : travaLigada() ? "sim" : "nao"; }
+        @JavascriptInterface public void definirTrava(boolean v) {
+            getSharedPreferences("app", 0).edit().putBoolean("trava", v).apply();
+            runOnUiThread(MainActivity.this::esconderDosRecentes);
+        }
         @JavascriptInterface public String pendentes() { return Achados.ler(MainActivity.this); }
         @JavascriptInterface public void resolver(String id) { Achados.tirar(MainActivity.this, id); }
         @JavascriptInterface public boolean temAcesso() {
