@@ -33,11 +33,11 @@ export function servidor(inicial = {}) {
       if (req.method() === 'POST') { const l = []; for (const x of j()) { const q = x.user_id || x.grupo_id; if (t[tab][q]?.[x.path]) continue; s.põe(tab, q, { [x.path]: x.apagado ? null : x.data }); l.push(volta(q, x.path)) } return [201, l] }
       if (req.method() === 'PATCH') {
         const f = k => u.searchParams.get(k)?.slice(3), q = f('user_id') || f('grupo_id'), p = f('path'), x = t[tab][q]?.[p];
-        if (!x || x.updated_at !== f('updated_at')) return [200, []];
+        if (!x || (f('updated_at') && x.updated_at !== f('updated_at'))) return [200, []];
         const b = j(); s.põe(tab, q, { [p]: b.apagado ? null : b.data }); return [200, [volta(q, p)]];
       }
-      const d = u.searchParams.get('updated_at').slice(3), dono = tab === 'docs' ? uid : 'g1';
-      return [200, Object.entries(t[tab][dono] || {}).filter(([, x]) => x.updated_at > d).map(([path, x]) => ({ path, ...x })).sort((a, b) => a.updated_at < b.updated_at ? -1 : 1)];
+      const so = u.searchParams.get('path')?.slice(3), d = u.searchParams.get('updated_at')?.slice(3) || '', dono = tab === 'docs' ? uid : 'g1';
+      return [200, Object.entries(t[tab][dono] || {}).filter(([p, x]) => x.updated_at > d && (!so || p === so)).map(([path, x]) => ({ path, ...x })).sort((a, b) => a.updated_at < b.updated_at ? -1 : 1)];
     }
   };
   s.põe('docs', 'u1', inicial); return s;
@@ -53,7 +53,7 @@ export async function aparelho(srv, { agora = '2027-01-13T12:00:00-03:00', ses =
       if (u.pathname === '/config.js') return r.fulfill({ contentType: 'text/javascript', body: "window.MD_CFG={url:'https://banco.test',key:'sb_publishable_teste'}" });
       if (u.pathname === '/vazia') return r.fulfill({ contentType: 'text/html', body: '' });
       const f = u.pathname === '/' ? 'index.html' : u.pathname.slice(1), tipo = f.endsWith('.js') ? 'text/javascript' : f.endsWith('.html') ? 'text/html' : 'application/json';
-      return readFile(new URL(f, WEB)).then(body => r.fulfill({ contentType: tipo, body }), () => r.fulfill({ status: 404 }));
+      return readFile(new URL(f, WEB)).then(body => r.fulfill({ contentType: tipo, body: f === 'index.html' ? String(body).replace(/https:\/\/\w+\.supabase\.co/, 'https://banco.test') : body }), () => r.fulfill({ status: 404 }));
     }
     if (u.host !== 'banco.test' || !ap.rede) return r.abort();
     const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };

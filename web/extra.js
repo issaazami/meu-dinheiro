@@ -214,7 +214,7 @@
 
   const pb = MD.problema();
   if (pb) { $('l-m').textContent = pb; $('dl1').showModal() } else if (!MD.logada()) $('dl1').showModal();
-  else MD.sync().then(async () => { if (MD.esp() && MD.veio()) { try { const g = await MD.grupo(); if (g?.id !== MD.esp().id) { MD.esquece(MD.esp().id); return MD.trocar(g) } window.dispatchEvent(new Event('membros')) } catch {} }
+  else MD.sync().then(async () => { if (MD.cofre.estado() === 'trancado') return; if (MD.esp() && MD.veio()) { try { const g = await MD.grupo(); if (g?.id !== MD.esp().id) { MD.esquece(MD.esp().id); return MD.trocar(g) } window.dispatchEvent(new Event('membros')) } catch {} }
     await MD.migra(); if (!MD.vazio()) return; if (MD.veio()) comeca(); else { abre(); $('a-dica').textContent = 'Não consegui buscar seus dados. Confere a internet.' } });
   if (!A && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

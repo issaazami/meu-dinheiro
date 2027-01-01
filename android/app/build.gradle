@@ -15,6 +15,11 @@ android {
         geral { dimension 'quem'; manifestPlaceholders = [icone: '@mipmap/icone_moneya'] }
         giu { dimension 'quem'; applicationIdSuffix '.giu'; manifestPlaceholders = [icone: '@mipmap/icone'] }
     }
+    // Versão final: sem modo de depuração, ninguém lê os dados do app pelo cabo USB.
+    // Com a chave fixa nos segredos do GitHub, o app atualiza sem desinstalar. Sem ela, usa uma assinatura temporária.
+    def arquivoChave = System.getenv('APK_CHAVE_ARQUIVO')
+    signingConfigs { if (arquivoChave) fixa { storeFile file(arquivoChave); storePassword System.getenv('APK_CHAVE_SENHA'); keyAlias 'moneya'; keyPassword System.getenv('APK_CHAVE_SENHA') } }
+    buildTypes { release { debuggable false; minifyEnabled false; signingConfig arquivoChave ? signingConfigs.fixa : signingConfigs.debug } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     // O app usa os mesmos arquivos do site.
     sourceSets { main { assets.srcDirs = ['../../web'] } }
