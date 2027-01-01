@@ -49,6 +49,12 @@ test('apagar funciona com o cofre, e sair leva a chave embora', async () => {
   const s = servidor(DADOS), a = await (await aparelho(s)).aba(); await liga(a); await a.evaluate(() => MD.db.doc('lanc/a').delete()); await sync(a); assert.ok(s.t.docs.u1['lanc/a'].apagado);
   await a.evaluate(() => MD.sair()).catch(() => {}); await a.waitForTimeout(400); assert.deepEqual(await a.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('md.u.'))), []);
 });
+test('sair no meio de uma sincronização não deixa dados no aparelho', async () => {
+  const s = servidor(DADOS), a = await (await aparelho(s)).aba(), o = s.atende; await liga(a);
+  s.atende = async r => { if (r.url().includes('updated_at=gt')) await new Promise(f => setTimeout(f, 150)); return o(r) };
+  const k = await a.evaluate(async () => { MD.sync(); const p = MD.sair(); await p; await new Promise(f => setTimeout(f, 40)); return Object.keys(localStorage).filter(k => k.startsWith('md.u.')) }).catch(() => []);
+  await a.waitForTimeout(500); assert.deepEqual(k, []); assert.deepEqual(await a.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('md.u.'))), []);
+});
 test('pela tela: exige confirmar o código antes de ligar', async () => {
   const s = servidor(DADOS), A = await aparelho(s), a = await A.aba(); await a.setViewportSize({ width: 390, height: 844 }); await a.click('#eng'); await a.click('#a-c');
   if (process.env.FOTOS) await a.screenshot({ path: process.env.FOTOS + '/ligar.png' });

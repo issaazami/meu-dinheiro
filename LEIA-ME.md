@@ -33,5 +33,17 @@ Rode `supabase/conjunta.sql` no SQL Editor (depois do `banco.sql`). No app, toqu
 
 ## Bom saber
 - Sem internet, tudo fica salvo no aparelho e sobe depois.
-- Cada APK novo sai com outra assinatura: pra atualizar, desinstale o antigo e instale o novo. Os dados voltam quando você entrar. O **site** atualiza sozinho.
+- Cada APK novo sai com outra assinatura: pra atualizar, desinstale o antigo e instale o novo. Os dados voltam quando você entrar. O **site** atualiza sozinho. Pra acabar com isso, veja "Assinatura fixa".
+
+## Segurança
+- **Cofre** (Ajustes > Ligar o cofre): os dados da conta particular são criptografados no aparelho antes de subir. Na nuvem ficam ilegíveis, menos o tipo e o número de cada item, a hora em que mudou e seu e-mail. A conta conjunta não usa o cofre.
+- Se perder a senha do cofre, o código reserva **e** todos os aparelhos já abertos, ninguém recupera os dados. Com um aparelho aberto, dá pra criar outra senha em Ajustes.
+- Atualize o site e o app em todos os aparelhos antes de ligar. A versão antiga não abre o cofre.
+- No aparelho, os dados ficam abertos pra funcionar sem internet. Quem protege ali é o bloqueio de tela do celular. No app dá pra pedir a digital ao abrir.
+- O arquivo de **Exportar cópia** sai sem criptografia. Guarde num lugar seguro.
+- Banco: depois de atualizar, publique de novo a função `supabase/functions/banco/index.ts` no Supabase. Ela passa a guardar o Client Secret do Pluggy criptografado.
+
+## Assinatura fixa (opcional)
+1. Num computador com Java: `keytool -genkeypair -keystore moneya.jks -alias moneya -keyalg RSA -keysize 4096 -validity 10000`.
+2. Em **Settings > Secrets and variables > Actions**, crie `APK_CHAVE` (o arquivo em base64) e `APK_CHAVE_SENHA`. Nunca envie o arquivo pro repositório, e guarde uma cópia dele.
 - Projeto grátis do Supabase pode ser pausado depois de uns dias sem uso. Se parar de sincronizar, reative no painel deles.

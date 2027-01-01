@@ -15,6 +15,13 @@
   <dialog id="dl10"><h2>Abrir o cofre</h2><p>Seus dados estão protegidos. Digite a senha do cofre ou o código reserva.</p>
     <form id="u1"><label>Senha do cofre ou código reserva<input id="u-s" type="password" autocomplete="off" required></label><button class="s">Abrir</button><button type="button" id="u-n">Agora não</button><p id="u-m" role="status"></p></form></dialog>`);
   $('a-x').insertAdjacentHTML('beforebegin', '<button id="a-c"></button>');
+  // No app Android: pede a digital ou a senha do celular pra abrir.
+  const A = window.Android;
+  if (A?.trava) {
+    $('a-and').insertAdjacentHTML('beforeend', '<label>Pedir a digital ou a senha do celular ao abrir<select id="a-tr"><option value="nao">Não</option><option value="sim">Sim</option></select></label>');
+    $('eng').addEventListener('click', () => { const t = A.trava(); $('a-tr').value = t === 'sim' ? 'sim' : 'nao'; $('a-tr').disabled = t === 'sem'; $('a-tr').title = t === 'sem' ? 'Primeiro ligue o bloqueio de tela do celular' : '' });
+    $('a-tr').onchange = e => A.definirTrava(e.target.value === 'sim');
+  }
   const botao = () => { const e = MD.cofre.estado(); $('a-c').hidden = !!MD.esp() || MD.vazio() && e !== 'trancado'; $('a-c').textContent = e === 'nao' ? 'Ligar o cofre 🔒' : e === 'aberto' ? 'Cofre ligado 🔒 Trocar a senha' : 'Abrir o cofre 🔒' };
   const erro = e => /fetch/i.test(e.message) ? 'Sem conexão. Tenta de novo.' : e.message + (/[.!]$/.test(e.message) ? '' : '.');
   let pronto = null, ocupado = false, dispensou = false;

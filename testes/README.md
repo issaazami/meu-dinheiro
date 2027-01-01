@@ -1,4 +1,4 @@
-# Testes de diagnóstico
+# Testes
 
 Rodam o código atual sem alterá-lo. Os dados são inventados e nada acessa o Supabase nem o Pluggy reais.
 

@@ -3,5 +3,7 @@ build/
 local.properties
 meus-dados*.json
 meu-dinheiro*.json
-moneya-*.json
 *.apk
+moneya*.json
+*.jks
+*.keystore
