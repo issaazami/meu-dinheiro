@@ -56,7 +56,7 @@ Deno.serve(async (req: Request) => {
       return diz(200, { ok: true, bancos: bancos.length });
     }
 
-    const gastos: unknown[] = [], falhas: string[] = [];
+    const gastos: unknown[] = [], falhas: string[] = []; let parcial = false;
     for (const item of acesso.itens) {
       const c = await fetch(`${API}/accounts?itemId=${encodeURIComponent(item)}`, { headers: h });
       const contas = c.ok ? (await c.json()).results || [] : [];
@@ -78,9 +78,10 @@ Deno.serve(async (req: Request) => {
           }
           q = j.next || null;
         }
+        if (q && !falhas.includes(item.slice(0, 4))) parcial = true; // parou no limite de páginas
       }
     }
-    return diz(200, { gastos, falhas });
+    return diz(200, { gastos, falhas, parcial });
   } catch (e) {
     console.error(e instanceof Error ? e.message : "erro");
     return diz(500, { erro: "Não consegui falar com o banco agora" });

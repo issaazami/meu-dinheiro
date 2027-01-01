@@ -27,7 +27,7 @@
     <form id="je"><label>Recebi um convite<input id="j-c" maxlength="16" placeholder="Código" autocapitalize="characters" autocomplete="off" required></label><button>Entrar com o código</button></form>
     <p id="j-m" role="status" style="margin-top:12px"></p><button id="j-f" style="width:100%;margin-top:8px">Agora não</button></dialog>
   <dialog id="dl6"><h2 id="k-t"></h2><p id="k-g"></p><div class="p"><button class="s" id="k-c">Convidar alguém</button><p id="cod" hidden></p><p id="k-m" role="status"></p><button id="k-s">Sair da conta conjunta</button><button id="k-f">Fechar</button></div></dialog>`);
-  const meuNome = () => { let n = ''; try { n = JSON.parse(localStorage.getItem('md.docs'))['config/main'].nome } catch {} return (n || MD.email().split('@')[0] || 'Eu').slice(0, 20) };
+  const meuNome = () => (MD.nomeParticular() || MD.email().split('@')[0] || 'Eu').slice(0, 20);
   const semRede = x => /fetch/i.test(x.message) ? 'Sem conexão. Tenta de novo.' : x.message + (/[.!]$/.test(x.message) ? '' : '.');
   $('mod').onclick = async e => {
     const b = e.target.closest('button'); if (!b || !MD.logada() || (b.dataset.e === 'c') === !!MD.esp()) return;
@@ -104,7 +104,7 @@
   recebe('p-a', async f => muda({ avatar: await reduz(f, true, 160, .82) }), 'Foto trocada!');
 
   const erro = e => /invalid login/i.test(e.message) ? 'E-mail ou senha não conferem.' : /not confirmed/i.test(e.message) ? 'Falta confirmar o e-mail. Olha sua caixa de entrada.' : /already registered/i.test(e.message) ? 'Essa conta já existe. Toca em Entrar.' : /signups? not allowed/i.test(e.message) ? 'Criação de conta está desligada no Supabase.' : /fetch/i.test(e.message) ? 'Sem conexão com o banco.' : e.message;
-  const vai = async f => { $('l-m').textContent = 'Conectando…'; try { const j = await f($('l-e').value.trim(), $('l-s').value); if (!j.access_token) { $('l-m').textContent = 'Conta criada. Confirma no e-mail e depois toca em Entrar.'; return } await MD.sync(); location.reload() } catch (e) { $('l-m').textContent = erro(e) } };
+  const vai = async f => { $('l-m').textContent = 'Conectando…'; try { const j = await f($('l-e').value.trim(), $('l-s').value); if (!j.access_token) { $('l-m').textContent = 'Conta criada. Confirma no e-mail e depois toca em Entrar.'; return } location.reload() } catch (e) { $('l-m').textContent = erro(e) } };
   $('lf').onsubmit = e => { e.preventDefault(); vai(MD.entrar) };
   $('l-c').onclick = () => $('lf').reportValidity() && vai(MD.criar);
   $('dl1').addEventListener('cancel', e => e.preventDefault());
@@ -114,8 +114,34 @@
   [['a-voz', 'voz'], ['a-exn', 'extraNome']].forEach(([i, k]) => $(i).onchange = e => MD.vazio() || MD.db.doc('config/main').update({ [k]: e.target.value.trim() }));
   $('eng').onclick = () => { $('a-voz').value = cf().voz || 'ela'; $('a-exn').value = cf().extraNome || ''; abre() }; $('a-ok').onclick = () => $('dl2').close(); MD.ouve(t => $('a-st').textContent = t + '.');
   $('a-i').onclick = () => $('a-f').click();
-  $('a-f').onchange = async e => { try { const n = MD.importar(await e.target.files[0].text()); $('a-st').textContent = n + ' itens importados. Enviando…'; await MD.sync(); location.reload() } catch (x) { $('a-st').textContent = x instanceof SyntaxError ? 'Não consegui ler esse arquivo.' : x.message } };
-  $('a-x').onclick = () => { if (A) return A.exportar(MD.exportar()); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([MD.exportar()], { type: 'application/json' })); a.download = 'meu-dinheiro.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) };
+  // Importar: mostra o que vai mudar antes de gravar.
+  document.body.insertAdjacentHTML('beforeend', '<dialog id="dl8"><h2>Importar dados</h2><p id="q-d" style="font-weight:600"></p><p id="q-t" style="margin-top:8px"></p><p id="q-r" class="hot" style="margin-top:8px"></p><div class="p"><button class="s" id="q-n">Só pôr o que falta</button><button id="q-s">Trocar também o que está diferente</button><button id="q-c">Cancelar</button></div></dialog>');
+  const quantos = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+  let texto = '';
+  const importa = async trocar => { try { const n = MD.importar(texto, { trocar, misturar: true }); $('dl8').close(); abre(); $('a-st').textContent = quantos(n, 'item importado', 'itens importados') + '. Enviando…'; await MD.sync(); location.reload() } catch (x) { $('q-r').textContent = x.message + '.' } };
+  $('a-f').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      texto = await f.text(); const r = MD.le(texto), onde = MD.esp() ? `conta conjunta ${MD.esp().nome}` : 'sua conta particular';
+      $('q-d').textContent = `Vai entrar na ${onde}.`;
+      $('q-t').textContent = `${quantos(r.novos.length, 'item novo', 'itens novos')}, contando os que você apagou aqui. ${quantos(r.outros.length, 'item está diferente', 'itens estão diferentes')} do que você tem.` + (r.ruins.length ? ` ${quantos(r.ruins.length, 'item incompleto fica', 'itens incompletos ficam')} de fora.` : '');
+      $('q-r').textContent = r.mistura ? (MD.esp() ? 'Cuidado: esse arquivo é de uma conta particular. Quem está na conjunta vai ver tudo.' : 'Cuidado: esse arquivo é de uma conta conjunta.') : '';
+      $('q-n').hidden = !r.novos.length; $('q-s').hidden = !r.outros.length; if (!r.novos.length && !r.outros.length) $('q-t').textContent = 'Você já tem tudo que está nesse arquivo.';
+      $('dl8').showModal();
+    } catch (x) { $('a-st').textContent = x instanceof SyntaxError ? 'Não consegui ler esse arquivo.' : x.message }
+  };
+  $('q-n').onclick = () => importa(false); $('q-s').onclick = () => importa(true); $('q-c').onclick = () => $('dl8').close();
+
+  // O mesmo campo mudou em dois aparelhos: a pessoa escolhe.
+  $('pia').insertAdjacentHTML('afterend', '<div class="card" id="cfl" hidden><b>Mudou em dois aparelhos</b><p>Qual fica?</p><div id="cfll"></div></div>');
+  const CAMPO = { salario: 'Salário', reserva: 'Guardado hoje', avulsos: 'Lanche, mercado e Pix', cartao: 'Outras compras no cartão', ubers: 'Ubers por semana', uberValor: 'Valor do Uber', ensaios: 'Renda extra por mês', extraValor: 'Valor da renda extra', extraNome: 'Nome da renda extra', nome: 'Nome', voz: 'Como o app fala', tema: 'Cor', cor: 'Minha cor', cor2: 'Cor de destaque', avatar: 'Avatar', img: 'Foto de fundo', veu: 'Força do fundo', valor: 'Valor', fim: 'Último mês', ini: 'Primeiro mês', mes: 'Mês', data: 'Data', desc: 'Descrição', cat: 'Categoria' };
+  const mostraV = (k, v) => v == null || v === '' ? 'vazio' : /^data:/.test(v) ? 'foto' : typeof v === 'number' && !/^(ubers|ensaios|veu)$/.test(k) ? R(v) : String(v).slice(0, 40);
+  const conflitos = () => { const l = MD.conflitos(); $('cfl').hidden = !l.length; $('cfll').replaceChildren(...l.map(c => {
+    const d = document.createElement('div'), p = document.createElement('p'), g = document.createElement('div'); d.className = 'ach'; p.textContent = (c.p === 'config/main' || !c.nome ? '' : c.nome + ': ') + (CAMPO[c.k] || c.k);
+    [['Deste aparelho', c.aqui, true], ['Do outro', c.la, false]].forEach(([t, v, daqui]) => { const b = document.createElement('button'); b.textContent = `${t}: ${mostraV(c.k, v)}`; b.onclick = () => { MD.escolhe(c.p, c.k, daqui); conflitos() }; g.append(b) });
+    d.append(p, g); return d })) };
+  addEventListener('conflitos', conflitos); setTimeout(conflitos);
+  $('a-x').onclick = () => { if (A) return A.exportar(MD.exportar()); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([MD.exportar()], { type: 'application/json' })); a.download = `moneya-${MD.esp() ? 'conjunta' : 'particular'}-${loc(Date.now())}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) };
   $('a-s').onclick = e => { const b = e.target; if (b.dataset.ok) return MD.sair(); b.dataset.ok = 1; b.textContent = MD.pendentes() ? 'Tem gasto não enviado. Sair mesmo?' : 'Sair mesmo?'; setTimeout(() => { delete b.dataset.ok; b.textContent = 'Sair da conta' }, 4000) };
   if (A) { $('a-h').onchange = e => e.target.value && A.definirLembrete(e.target.value); }
 
@@ -138,7 +164,7 @@
     if (buscando) return; buscando = true; if (mostra) $('a-dica').textContent = 'Conferindo o banco…';
     try {
       const o = await MD.banco({ desde: MD.lista('banco')[0].desde }); vindos = o.gastos; const n = achados();
-      if (mostra) $('a-dica').textContent = (n ? n + ' gasto' + (n > 1 ? 's' : '') + ' pra confirmar na tela Hoje.' : 'Nada novo. O banco atualiza uma vez por dia.') + (o.falhas.length ? ' Uma conexão não respondeu, pode precisar autorizar de novo no Pluggy.' : '');
+      if (mostra) $('a-dica').textContent = (n ? n + ' gasto' + (n > 1 ? 's' : '') + ' pra confirmar na tela Hoje.' : 'Nada novo. O banco atualiza uma vez por dia.') + (o.parcial ? ' Tinha gasto demais pra trazer tudo, então confere no app do banco se falta algum.' : '') + (o.falhas.length ? ' Uma conexão não respondeu, pode precisar autorizar de novo no Pluggy.' : '');
     } catch (e) { if (mostra) $('a-dica').textContent = /fetch/i.test(e.message) ? 'Sem conexão, ou a função banco ainda não existe no Supabase.' : e.message } finally { buscando = false; if ($('a-b')) $('a-b').textContent = MD.tem('banco/main') ? 'Sincronizar o banco' : 'Conectar meus bancos' }
   };
   $('a-i').insertAdjacentHTML('beforebegin', '<button id="a-b">' + (MD.tem('banco/main') ? 'Sincronizar o banco' : 'Conectar meus bancos') + '</button>');
@@ -177,6 +203,7 @@
       e.preventDefault(); if (p === 0 && !$('n-nome').value.trim()) return $('n-m').textContent = 'Me diz seu nome.'; if (p === 1 && !num($('n-sal').value)) return $('n-m').textContent = 'Preciso saber quanto entra por mês.';
       if (p < 4) { p++; return mostra() }
       const k = Date.now().toString(36), w = MD.db;
+      const mesHoje = loc(Date.now()).slice(0, 7); await w.doc('saldos/' + mesHoje).set({ valor: num($('n-res').value) });
       for (const [i, l] of linhas('c').entries()) await w.doc(`itens/c${k}${i}`).set({ nome: l[0], tipo: 'c', valor: num(l[1]) });
       for (const [i, l] of linhas('p').entries()) await w.doc(`itens/p${k}${i}`).set({ nome: l[0], tipo: 'p', valor: num(l[1]), ...(l[2] ? { fim: l[2] } : {}) });
       await w.doc('config/main').set({ nome: $('n-nome').value.trim(), voz: $('n-voz').value, salario: num($('n-sal').value), reserva: num($('n-res').value), avulsos: Math.round(num($('n-sem').value) * 4.33), cartao: 0, ubers: Math.min(30, +$('n-ub').value || 0), uberValor: num($('n-ubv').value), ensaios: 0, extraNome: $('n-exn').value.trim(), extraValor: num($('n-exv').value) });
