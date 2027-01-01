@@ -13,7 +13,7 @@
 body[data-v=caixa]{--bg:light-dark(#ffe08a,#221a05)}body[data-v=ano]{--bg:light-dark(#dffbe5,#051c14)}body[data-v=dividas]{--bg:light-dark(#ffc9c4,#2a0d13)}body[data-v=metas]{--bg:light-dark(#d2f58c,#18240a)}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
 body{--soft:color-mix(in srgb,var(--bg) 42%,var(--card));margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;transition:background .45s}
-main{max-width:620px;min-height:100%;margin:auto;padding:16px 18px calc(124px + env(safe-area-inset-bottom,0px))}section[hidden]{display:none}
+main{max-width:620px;min-height:100%;margin:auto;padding:16px 18px calc(124px + env(safe-area-inset-bottom,0px))}section{scroll-margin-top:300px}section[hidden]{display:none}
 @keyframes in{from{opacity:0;transform:translateY(14px)}}.col>*{animation:in .45s cubic-bezier(.2,.8,.2,1) backwards}.col>:nth-child(2){animation-delay:.04s}.col>:nth-child(3){animation-delay:.08s}.col>:nth-child(n+4){animation-delay:.12s}
 h1{font-size:clamp(28px,7.5vw,40px);line-height:1.08;font-weight:800;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}p{margin:0}ul{list-style:none;margin:0;padding:0}
 button,input,select{font:inherit;color:inherit;min-height:48px;border:0;border-radius:16px;background:var(--card);padding:8px 14px;width:100%}button{cursor:pointer;font-weight:600;width:auto;transition:transform .15s,background .25s}button:active{transform:scale(.96)}
