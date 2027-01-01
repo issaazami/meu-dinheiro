@@ -169,7 +169,7 @@
       const conta = j._moneya?.conta || 'particular', bons = {}, ruins = []; le();
       for (const [p, v] of Object.entries(j)) {
         if (p === '_moneya' || (esp && /^(banco|ign)\//.test(p))) continue;
-        if (/^(config|itens|lanc|pend|ign|banco|metas|fundo|saldos)\/[\w-]{1,60}$/.test(p) && MD.certo(p, v)) bons[p] = v; else ruins.push(p);
+        if (/^(config|itens|lanc|pend|ign|banco|metas|fundo|saldos|cartoes)\/[\w-]{1,60}$/.test(p) && MD.certo(p, v)) bons[p] = v; else ruins.push(p);
       }
       if (!bons['config/main']) throw new Error('Os números principais desse arquivo estão incompletos.');
       const ps = Object.keys(bons);
@@ -186,6 +186,7 @@
       if (c === 'lanc') return n(v.valor) && (v.tipo === 'e' || v.tipo === 's') && typeof v.cat === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.data) && !isNaN(Date.parse(v.data));
       if (c === 'itens') return n(v.valor) && typeof v.nome === 'string' && ['e', 'p', 'c', 'd'].includes(v.tipo) && (!v.ini || mes(v.ini)) && (!v.fim || mes(v.fim));
       if (c === 'metas') return n(v.valor) && typeof v.nome === 'string' && mes(v.mes);
+      if (c === 'cartoes') return typeof v.nome === 'string' && [v.fecha, v.vence].every(d => Number.isInteger(d) && d >= 1 && d <= 31);
       if (c === 'saldos') return n(v.valor) && mes(p.split('/')[1]);
       if (c === 'config') return ['salario', 'reserva', 'avulsos', 'cartao', 'ubers'].every(k => n(v[k])) && ['uberValor', 'extraValor', 'ensaios', 'uberJan'].every(k => v[k] == null || n(v[k]));
       return true;
