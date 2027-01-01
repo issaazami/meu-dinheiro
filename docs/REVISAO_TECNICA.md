@@ -121,3 +121,14 @@ O roadmap põe ano dinâmico na Fase 1. Concordo, mas F1 e F4 vêm antes, porque
 4. **Compra parcelada do banco:** lançar cada parcela no mês dela ou criar um item em Dívidas?
 5. **Conjunta:** quem pagou pode ser diferente de quem lançou? A divisão é sempre igual? Como registrar o acerto?
 6. **Conflito entre aparelhos:** vale a última edição por campo? Apagar vence editar?
+
+## 7. Situação das correções (01/01/2027)
+
+Corrigidos na branch `claude/corrige-bugs`, conforme `docs/REGRAS.md`: F1, F3, F4, F5, F6, F7, F8, F10, B1, S1 a S9, A5 e P2.3. Os testes desses itens passaram a ser obrigatórios.
+
+- **"Guardado hoje"** agora fica em `saldos/AAAA-MM`, um valor por mês. `config.reserva` é só o valor inicial de quem já usava o app.
+- **Sincronização:** o app lê antes de enviar e só grava se a versão no servidor for a que ele conhece. Campos diferentes são juntados. No mesmo campo, vale o da nuvem até a pessoa escolher na tela Hoje. Apagar vence editar.
+- **Armazenamento local:** separado por pessoa e por conta (`md.u.<pessoa>.p` ou `.g.<grupo>`). Os dados da versão antiga são levados automaticamente.
+- APKs antigos ainda enviam o registro inteiro por cima. A proteção só é completa quando todos os aparelhos estiverem atualizados.
+
+Continuam em aberto: F2 (regra 2), B2, B3 e B4 (regras 3 e 4), F9 e a divisão da conjunta (regra 5, versão futura), A1 a A4 e A6 a A9.

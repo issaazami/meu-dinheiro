@@ -3,63 +3,132 @@
   const G = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
   const S = (k, v) => localStorage.setItem(k, JSON.stringify(v));
   const INI = '1970-01-01T00:00:00Z', C = window.MD_CFG || {}, url = (C.url || '').trim().replace(/\/+$/, ''), key = (C.key || '').trim();
-  const esp = G('md.esp', null), K = esp ? 'md.g.' + esp.id + '.' : 'md.', T = esp ? 'docs_grupo' : 'docs', DONO = esp ? 'grupo_id' : 'user_id'; // particular ou conjunta
-  let ses = G('md.ses', null), D = G(K + 'docs', {}), out = G(K + 'out', {}), cur = G(K + 'cur', INI), n = Date.now(), rodando = null, outraVez = false, estado = 'Aguardando', veio = false;
+  let ses = G('md.ses', null);
+  // Tudo fica separado por pessoa e, dentro dela, por conta. Um login nunca enxerga os dados de outro.
+  const dono = ses?.uid || '', U = 'md.u.' + dono + '.', VAZIO = () => ({ docs: {}, out: {}, ver: {}, conf: {}, cur: INI });
+  const minhas = () => Object.keys(localStorage).filter(k => k.startsWith(U) && /\.(p|g\.[\w-]+)$/.test(k));
+  // Versões antigas guardavam sem separar por pessoa. Leva pro lugar novo sem perder o que está pendente.
+  if (dono) {
+    for (const k of ['esp', 'membros']) { const v = localStorage.getItem('md.' + k); if (v) { localStorage.setItem(U + k, v); localStorage.removeItem('md.' + k) } }
+    const velhas = new Set(Object.keys(localStorage).map(k => /^(md\.(?:g\.[\w-]+\.)?)(?:docs|out|cur)$/.exec(k)?.[1]).filter(Boolean));
+    for (const v of velhas) {
+      const nova = U + (v === 'md.' ? 'p' : v.slice(3, -1)), st = G(nova, null) || VAZIO(), docs = G(v + 'docs', {}), out = G(v + 'out', {});
+      for (const p in docs) if (!(p in st.docs) && !st.ver[p]) st.docs[p] = docs[p];
+      for (const p in out) if (!st.out[p]) { st.out[p] = { n: 'v', b: null, velho: 1 }; if (p in docs) st.docs[p] = docs[p]; else delete st.docs[p] }
+      st.cur = INI; ['docs', 'out', 'cur'].forEach(k => localStorage.removeItem(v + k)); S(nova, st);
+    }
+  }
+  const esp = G(U + 'esp', null), K = U + (esp ? 'g.' + esp.id : 'p'), T = esp ? 'docs_grupo' : 'docs', DONO = esp ? 'grupo_id' : 'user_id'; // particular ou conjunta
+  // docs: os dados. out: o que falta enviar, com a versão de antes da edição (b). ver: versão no servidor. conf: valores daqui que bateram com outro aparelho.
+  let D, out, ver, conf, cur, rodando = null, outraVez = false, estado = 'Aguardando', veio = false;
+  const le = () => { const s = { ...VAZIO(), ...G(K, {}) }; D = s.docs; out = s.out; ver = s.ver; conf = s.conf; cur = s.cur }; le();
   const subs = new Set(), ouvintes = new Set();
-  const grava = () => { S(K + 'docs', D); S(K + 'out', out); S(K + 'cur', cur) };
+  // Uma gravação só: ou salva tudo, ou nada muda.
+  const grava = () => { try { S(K, { docs: D, out, ver, conf, cur }) } catch (e) { le(); throw Object.assign(new Error('Sem espaço no aparelho'), { cheio: true, causa: e }) } };
+  const novo = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const ordem = v => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, ordem(v[k])])) : Array.isArray(v) ? v.map(ordem) : v;
+  const igual = (a, b) => JSON.stringify(ordem(a)) === JSON.stringify(ordem(b));
+  const trava = (nome, f) => navigator.locks ? navigator.locks.request(nome, f) : f();
   const diz = t => { estado = t; ouvintes.forEach(f => f(t)) };
   const chaveSecreta = () => { if (key.startsWith('sb_secret_')) return true; try { return JSON.parse(atob(key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role === 'service_role' } catch { return false } };
   const problema = () => !url || !key ? 'Falta preencher o arquivo config.js.' : !/^https:\/\//.test(url) ? 'O endereço no config.js precisa começar com https://' : chaveSecreta() ? 'Essa é a chave secreta. Troque pela chave pública no config.js.' : '';
 
+  // Entrou outra pessoa: tira do aparelho quem não tem nada pendente. O pendente espera a dona voltar.
+  const limpaOutros = () => {
+    const ks = Object.keys(localStorage).filter(k => k.startsWith('md.u.') && !k.startsWith('md.u.' + ses.uid + '.')), de = k => k.split('.')[2];
+    const espera = new Set(ks.filter(k => Object.keys(G(k, {})?.out || {}).length).map(de)); ks.filter(k => !espera.has(de(k))).forEach(k => localStorage.removeItem(k));
+  };
   async function auth(caminho, corpo) {
     const r = await fetch(url + '/auth/v1/' + caminho, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(j.msg || j.error_description || j.message || 'Erro ' + r.status); e.status = r.status; throw e }
-    if (j.access_token) { ses = { a: j.access_token, r: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000, uid: j.user?.id || ses?.uid, email: j.user?.email || ses?.email }; S('md.ses', ses) }
+    if (j.access_token) { ses = { a: j.access_token, r: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000, uid: j.user?.id || ses?.uid, email: j.user?.email || ses?.email }; S('md.ses', ses); if (ses.uid !== dono) limpaOutros() }
     return j;
   }
+  const vence = () => ses.exp - Date.now() < 60000;
+  const rele = () => { const s = G('md.ses', null); if (s?.uid === dono) ses = s };
   async function token() {
-    if (ses.exp - Date.now() < 60000) {
-      try { await auth('token?grant_type=refresh_token', { refresh_token: ses.r }) }
-      catch (e) { if (e.status >= 400 && e.status < 500 && e.status !== 429) { ses.vencida = true; S('md.ses', ses) } throw e }
-    }
+    if (vence()) await trava('md-ses', async () => {
+      rele(); if (!vence() || ses.vencida) return; // outra aba já renovou
+      const usado = ses.r;
+      try { await auth('token?grant_type=refresh_token', { refresh_token: usado }) }
+      catch (e) {
+        rele(); if (ses.r !== usado && !vence()) return;
+        if (e.status >= 400 && e.status < 500 && e.status !== 429) { ses.vencida = true; S('md.ses', ses) }
+        throw e;
+      }
+    });
     return ses.a;
   }
   async function rest(q, o = {}) {
     const t = await token(), r = await fetch(url + '/rest/v1/' + q, { ...o, headers: { apikey: key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', ...o.headers } });
-    if (!r.ok) throw new Error('Banco respondeu ' + r.status);
-    return r.status === 204 || o.method === 'POST' ? null : r.json();
+    if (!r.ok) throw Object.assign(new Error('Banco respondeu ' + r.status), { status: r.status });
+    const x = await r.text(); return x ? JSON.parse(x) : null;
   }
-  const avisa = ps => { const l = [...ps]; subs.forEach(s => l.some(s.bate) && s.manda()) };
+  const avisa = ps => { const l = [...ps]; subs.forEach(s => { if (l.some(s.bate)) try { s.manda() } catch (e) { console.error(e) } }); window.dispatchEvent(new Event('conflitos')) };
 
-  async function rodada() {
-    const ps = Object.keys(out);
-    if (ps.length) {
-      const v = { ...out };
-      await rest(`${T}?on_conflict=${DONO},path`, { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(ps.map(p => ({ [DONO]: esp ? esp.id : ses.uid, path: p, data: D[p] ?? null, apagado: !D[p] }))) });
-      ps.forEach(p => { if (out[p] === v[p]) delete out[p] }); grava();
+  // Recebe uma linha do servidor e junta com o que foi mudado aqui. Devolve true se algo mudou na tela.
+  function junta(x) {
+    const p = x.path, o = out[p], R = x.apagado ? undefined : x.data, L = D[p];
+    if (ver[p] === x.updated_at) return false;
+    ver[p] = x.updated_at;
+    if (!o) { if (igual(L, R)) return false; if (R === undefined) { delete D[p]; delete conf[p] } else D[p] = R; return true }
+    if (L === undefined) { if (R === undefined) delete out[p]; return false } // apagar vence editar
+    if (R === undefined) { if (o.b || o.velho) { delete out[p]; delete D[p]; delete conf[p]; return true } return false }
+    const B = o.b || {}, m = {};
+    for (const k of new Set([...Object.keys(R), ...Object.keys(L)])) {
+      const l = L[k], r = R[k];
+      let v = l;
+      if (!igual(l, r)) { if (!igual(l, B[k]) && !igual(r, B[k])) { (conf[p] ??= {})[k] = l ?? null; v = r } else if (igual(l, B[k])) v = r }
+      if (v !== undefined) m[k] = v;
     }
+    if (igual(m, R)) delete out[p]; else out[p] = { n: novo(), b: R };
+    D[p] = m; return !igual(m, L);
+  }
+  async function recebe() {
     const desde = cur === INI ? INI : new Date(Date.parse(cur) - 120000).toISOString(), mud = new Set();
     for (let i = 0; ; i += 1000) {
       const l = await rest(`${T}?select=path,data,apagado,updated_at&updated_at=gt.${encodeURIComponent(desde)}&order=updated_at.asc,path.asc&limit=1000&offset=${i}`);
-      for (const x of l) {
-        if (x.updated_at > cur || cur === INI) cur = x.updated_at;
-        if (out[x.path]) continue; // o que ainda não subiu daqui vale mais
-        const a = JSON.stringify(D[x.path]), b = x.apagado ? undefined : JSON.stringify(x.data);
-        if (a !== b) { if (x.apagado) delete D[x.path]; else D[x.path] = x.data; mud.add(x.path) }
-      }
-      if (l.length < 1000) break;
+      le();
+      for (const x of l) { if (x.updated_at > cur || cur === INI) cur = x.updated_at; if (junta(x)) mud.add(x.path) }
+      grava(); if (l.length < 1000) break;
     }
-    grava(); if (mud.size) avisa(mud);
+    if (mud.size) avisa(mud);
   }
+  // Só grava no servidor se ninguém mudou a linha desde a última leitura. Se mudou, fica pendente pra juntar na próxima volta.
+  async function envia() {
+    le();
+    const quem = esp ? esp.id : dono, fila = Object.keys(out).map(p => ({ p, n: out[p].n, d: D[p] ?? null, v: ver[p] }));
+    let erro = null;
+    const linha = f => ({ [DONO]: quem, path: f.p, data: f.d, apagado: f.d === null });
+    const feito = (fs, l) => {
+      le();
+      for (const x of l || []) { const f = fs.find(f => f.p === x.path), o = out[x.path]; ver[x.path] = x.updated_at; if (o) { if (o.n === f.n) delete out[x.path]; else { o.b = f.d; delete o.velho } } }
+      for (const f of fs) if (!f.v && !(l || []).some(x => x.path === f.p)) cur = INI; // existe lá e não sabíamos
+      grava();
+    };
+    const tenta = async (fs, faz) => { try { feito(fs, await faz()) } catch (e) { if (!(e.status >= 400 && e.status < 500) || e.status === 401) throw e; erro = e; return false } return true };
+    const insere = fs => rest(`${T}?on_conflict=${DONO},path&select=path,updated_at`, { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify(fs.map(linha)) });
+    const novos = fila.filter(f => !f.v), velhos = fila.filter(f => f.v);
+    for (let i = 0; i < novos.length; i += 200) { const g = novos.slice(i, i + 200); if (!await tenta(g, () => insere(g)) && g.length > 1) for (const f of g) await tenta([f], () => insere([f])) }
+    for (let i = 0; i < velhos.length; i += 6) await Promise.all(velhos.slice(i, i + 6).map(f => tenta([f], () => rest(`${T}?${DONO}=eq.${quem}&path=eq.${encodeURIComponent(f.p)}&updated_at=eq.${encodeURIComponent(f.v)}&select=path,updated_at`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ data: f.d, apagado: f.d === null }) }))));
+    if (erro) throw erro;
+  }
+  const rodada = () => trava('md-sync-' + K, async () => { for (let i = 0; i < 4; i++) { await recebe(); veio = true; if (!Object.keys(out).length) return; await envia(); if (!Object.keys(out).length) return } });
+  const falhou = e => { const tem = Object.keys(out).length; return ses?.vencida ? 'Entre de novo' : e.cheio ? 'Sem espaço no aparelho. Tira a foto de fundo e tenta de novo' : e.status ? `O servidor recusou (erro ${e.status})` + (tem ? '. O que falta enviar continua salvo aqui' : '') : tem ? 'Salvo no aparelho. Envio quando a internet voltar' : 'Sem conexão' };
   function sync() {
-    if (!ses || ses.vencida || problema()) return Promise.resolve();
+    if (!ses || ses.vencida || ses.uid !== dono || problema()) return Promise.resolve();
     if (rodando) { outraVez = true; return rodando }
     diz('Sincronizando');
-    rodando = rodada().then(() => { veio = true; diz('Sincronizado') }).catch(e => diz(ses?.vencida ? 'Entre de novo' : Object.keys(out).length ? 'Salvo no aparelho. Envio quando a internet voltar.' : 'Sem conexão')).finally(() => { rodando = null; if (outraVez) { outraVez = false; sync() } });
+    rodando = rodada().then(() => diz(Object.keys(out).length ? 'Ainda falta enviar. Tento de novo já já' : 'Sincronizado')).catch(e => diz(falhou(e))).finally(() => { rodando = null; if (outraVez) { outraVez = false; sync() } });
     return rodando;
   }
-  const poe = (p, v) => { if (esp && v && p.startsWith('lanc/') && !v.por) v.por = ses.uid; if (v === undefined) delete D[p]; else D[p] = v; out[p] = ++n; grava(); avisa([p]); sync() };
+  const marca = (p, v) => {
+    if (esp && v && p.startsWith('lanc/') && !v.por) v.por = ses.uid;
+    const b = D[p] ?? null; out[p] = { ...(out[p] || { b }), n: novo() };
+    if (v === undefined) { delete D[p]; delete conf[p] } else { D[p] = v; for (const k in conf[p]) if (!igual(v[k], b?.[k])) delete conf[p][k] }
+  };
+  const poe = (p, v) => { le(); marca(p, v); grava(); avisa([p]); sync() };
   const copia = v => JSON.parse(JSON.stringify(v));
   const foto = p => ({ id: p.split('/').pop(), exists: p in D, data: () => p in D ? copia(D[p]) : undefined });
   const assina = (bate, faz, cb) => { const s = { bate, manda: () => cb(faz()) }; subs.add(s); queueMicrotask(s.manda); return () => subs.delete(s) };
@@ -67,7 +136,7 @@
     doc: p => ({
       get: async () => foto(p), onSnapshot: cb => assina(x => x === p, () => foto(p), cb),
       set: async v => poe(p, copia(v)), delete: async () => poe(p, undefined),
-      update: async v => { if (!(p in D)) throw new Error('não existe'); poe(p, { ...D[p], ...copia(v) }) }
+      update: async v => { le(); if (!(p in D)) throw new Error('não existe'); poe(p, { ...D[p], ...copia(v) }) }
     }),
     collection: c => {
       const dentro = p => p.startsWith(c + '/') && !p.slice(c.length + 1).includes('/');
@@ -76,7 +145,8 @@
   };
   window.claude = { use: async nome => nome === 'db' ? db : null };
   window.MD = {
-    db, sync, problema, estado: () => estado, veio: () => veio, ouve: f => ouvintes.add(f), logada: () => !!ses && !ses.vencida, email: () => ses?.email || '', vazio: () => !D['config/main'], pendentes: () => Object.keys(out).length,
+    db, sync, problema, estado: () => estado, veio: () => veio, ouve: f => ouvintes.add(f), logada: () => !!ses && !ses.vencida, email: () => ses?.email || '', vazio: () => !D['config/main'], pendentes: () => minhas().reduce((a, k) => a + Object.keys(G(k, {}).out || {}).length, 0),
+    nomeParticular: () => G(U + 'p', {}).docs?.['config/main']?.nome || '',
     entrar: (email, password) => auth('token?grant_type=password', { email, password }), criar: (email, password) => auth('signup', { email, password }),
     tem: p => p in D, lista: c => Object.keys(D).filter(p => p.startsWith(c + '/')).map(p => D[p]),
     banco: async corpo => {
@@ -92,23 +162,61 @@
       if (spMes && !('metas/sp' in D)) await db.doc('metas/sp').set({ nome: 'São Paulo', valor: sp || 0, mes: spMes });
       await db.doc('config/main').set({ extraNome: 'Ensaios pagos', extraValor: 240, uberValor: 20, voz: 'ela', ...resto });
     },
-    exportar: () => JSON.stringify(D, null, 1),
-    importar: t => {
-      const j = JSON.parse(t), ok = Object.entries(j).filter(([p, v]) => /^(config|itens|lanc|pend|ign|banco|metas|fundo)\/[\w-]{1,60}$/.test(p) && v && typeof v === 'object' && !Array.isArray(v));
-      if (!ok.length || !j['config/main']) throw new Error('Esse arquivo não é do Meu dinheiro.');
-      ok.forEach(([p, v]) => { D[p] = v; out[p] = ++n }); grava(); return ok.length;
+    exportar: () => JSON.stringify({ _moneya: { conta: esp ? 'conjunta' : 'particular', nome: esp?.nome || '' }, ...D }, null, 1),
+    // Confere o arquivo sem gravar nada.
+    le: t => {
+      const j = JSON.parse(t); if (!j || typeof j !== 'object' || !j['config/main']) throw new Error('Esse arquivo não é do MoneYA.');
+      const conta = j._moneya?.conta || 'particular', bons = {}, ruins = []; le();
+      for (const [p, v] of Object.entries(j)) {
+        if (p === '_moneya' || (esp && /^(banco|ign)\//.test(p))) continue;
+        if (/^(config|itens|lanc|pend|ign|banco|metas|fundo|saldos)\/[\w-]{1,60}$/.test(p) && MD.certo(p, v)) bons[p] = v; else ruins.push(p);
+      }
+      if (!bons['config/main']) throw new Error('Os números principais desse arquivo estão incompletos.');
+      const ps = Object.keys(bons);
+      return { bons, ruins, conta, mistura: (conta === 'conjunta') !== !!esp, novos: ps.filter(p => !(p in D)), outros: ps.filter(p => p in D && !igual(D[p], bons[p])) };
     },
-    esp: () => esp, uid: () => ses?.uid, membros: () => G('md.membros', []), quem: id => G('md.membros', []).find(m => m.user_id === id)?.nome || 'Alguém',
-    grupo: async () => { const l = await rest('membros?select=user_id,grupo_id,nome,grupos(nome)&order=nome'); S('md.membros', l); return l.length ? { id: l[0].grupo_id, nome: l[0].grupos?.nome || 'Conjunta' } : null },
+    // Por padrão só põe o que falta. `trocar` também troca o que está diferente. `misturar` confirma arquivo de outro tipo de conta.
+    importar: (t, { trocar = false, misturar = false } = {}) => {
+      const r = MD.le(t); if (r.mistura && !misturar) throw new Error('Esse arquivo é da conta ' + r.conta + '.');
+      const ps = trocar ? [...r.novos, ...r.outros] : r.novos; ps.forEach(p => marca(p, r.bons[p])); grava(); avisa(ps); return ps.length;
+    },
+    certo: (p, v) => {
+      if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+      const c = p.split('/')[0], n = x => typeof x === 'number' && isFinite(x), mes = x => /^\d{4}-(0[1-9]|1[0-2])$/.test(x);
+      if (c === 'lanc') return n(v.valor) && (v.tipo === 'e' || v.tipo === 's') && typeof v.cat === 'string' && /^\d{4}-\d\d-\d\d$/.test(v.data) && !isNaN(Date.parse(v.data));
+      if (c === 'itens') return n(v.valor) && typeof v.nome === 'string' && ['e', 'p', 'c', 'd'].includes(v.tipo) && (!v.ini || mes(v.ini)) && (!v.fim || mes(v.fim));
+      if (c === 'metas') return n(v.valor) && typeof v.nome === 'string' && mes(v.mes);
+      if (c === 'saldos') return n(v.valor) && mes(p.split('/')[1]);
+      if (c === 'config') return ['salario', 'reserva', 'avulsos', 'cartao', 'ubers'].every(k => n(v[k])) && ['uberValor', 'extraValor', 'ensaios', 'uberJan'].every(k => v[k] == null || n(v[k]));
+      return true;
+    },
+    // O mesmo campo mudou em dois aparelhos: vale o que está na nuvem até a pessoa escolher.
+    conflitos: () => Object.entries(conf).flatMap(([p, c]) => p in D ? Object.keys(c).map(k => ({ p, k, aqui: c[k], la: D[p][k], nome: D[p].nome || D[p].desc || '' })) : []),
+    escolhe: (p, k, daqui) => {
+      le(); if (!conf[p] || !(k in conf[p])) return; const v = conf[p][k]; delete conf[p][k]; if (!Object.keys(conf[p]).length) delete conf[p];
+      if (daqui && D[p]) { const d = copia(D[p]); if (v === null) delete d[k]; else d[k] = v; marca(p, d) }
+      grava(); avisa([p]); sync();
+    },
+    esp: () => esp, uid: () => ses?.uid, membros: () => G(U + 'membros', []), quem: id => G(U + 'membros', []).find(m => m.user_id === id)?.nome || 'Alguém',
+    grupo: async () => { const l = await rest('membros?select=user_id,grupo_id,nome,grupos(nome)&order=nome'); S(U + 'membros', l); return l.length ? { id: l[0].grupo_id, nome: l[0].grupos?.nome || 'Conjunta' } : null },
     rpc: async (nome, corpo = {}) => {
       const r = await fetch(url + '/rest/v1/rpc/' + nome, { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
       const t = await r.text(); let j = null; try { j = JSON.parse(t) } catch {}
       if (!r.ok) throw new Error(r.status === 404 ? 'A conta conjunta ainda não foi criada no Supabase.' : j?.message || 'O banco respondeu ' + r.status); return j;
     },
-    trocar: async g => { if (Object.keys(out).length) await sync(); if (g) S('md.esp', g); else localStorage.removeItem('md.esp'); location.reload() },
-    esquece: id => ['docs', 'out', 'cur'].forEach(k => localStorage.removeItem('md.g.' + id + '.' + k)),
-    sair: () => { Object.keys(localStorage).filter(k => k.startsWith('md.')).forEach(k => localStorage.removeItem(k)); location.reload() }
+    trocar: async g => { if (Object.keys(out).length) await sync(); if (g) S(U + 'esp', g); else localStorage.removeItem(U + 'esp'); location.reload() },
+    esquece: id => localStorage.removeItem(U + 'g.' + id),
+    sair: async () => {
+      // Encerra a sessão também no servidor, se der.
+      try { await Promise.race([fetch(url + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + ses.a } }), new Promise(r => setTimeout(r, 2000))]) } catch {}
+      Object.keys(localStorage).filter(k => k.startsWith(U) || k === 'md.ses').forEach(k => localStorage.removeItem(k)); location.reload();
+    }
   };
+  // Outra aba mudou alguma coisa.
+  addEventListener('storage', e => {
+    if (e.key === 'md.ses' || e.key === null) { const s = G('md.ses', null); if ((s?.uid || '') !== dono) return location.reload(); ses = s }
+    if (e.key === K) { const a = Object.keys(D); le(); avisa(new Set([...a, ...Object.keys(D)])) }
+  });
   addEventListener('online', sync); addEventListener('focus', sync);
   document.addEventListener('visibilitychange', () => document.hidden || sync());
   setInterval(() => document.hidden || sync(), 20000); sync();

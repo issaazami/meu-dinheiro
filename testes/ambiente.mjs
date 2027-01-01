@@ -7,7 +7,7 @@ export const CONFIG = { nome: 'Teste', voz: 'leve', salario: 3000, reserva: 1000
 let navegador;
 export const fechar = () => navegador?.close();
 
-/** Banco em memória: último a gravar vence, igual ao upsert + gatilho docs_hora. */
+/** Banco em memória: PATCH só grava se a versão conferir, e a inserção ignora repetidos, como no PostgREST. */
 export function servidor(inicial = {}) {
   const t = { docs: {}, docs_grupo: {} }; let hora = Date.now(), validos = { r0: 'u1' }, n = 0;
   const s = {
@@ -29,7 +29,13 @@ export function servidor(inicial = {}) {
       const uid = (req.headers().authorization || '').replace('Bearer a.', '');
       if (c === '/rest/v1/membros') return [200, s.membros];
       const tab = c.replace('/rest/v1/', ''); if (!t[tab]) return [404, {}];
-      if (req.method() === 'POST') { for (const x of j()) s.põe(tab, x.user_id || x.grupo_id, { [x.path]: x.apagado ? null : x.data }); return [201, null] }
+      const volta = (dono, p) => ({ path: p, updated_at: t[tab][dono][p].updated_at });
+      if (req.method() === 'POST') { const l = []; for (const x of j()) { const q = x.user_id || x.grupo_id; if (t[tab][q]?.[x.path]) continue; s.põe(tab, q, { [x.path]: x.apagado ? null : x.data }); l.push(volta(q, x.path)) } return [201, l] }
+      if (req.method() === 'PATCH') {
+        const f = k => u.searchParams.get(k)?.slice(3), q = f('user_id') || f('grupo_id'), p = f('path'), x = t[tab][q]?.[p];
+        if (!x || x.updated_at !== f('updated_at')) return [200, []];
+        const b = j(); s.põe(tab, q, { [p]: b.apagado ? null : b.data }); return [200, [volta(q, p)]];
+      }
       const d = u.searchParams.get('updated_at').slice(3), dono = tab === 'docs' ? uid : 'g1';
       return [200, Object.entries(t[tab][dono] || {}).filter(([, x]) => x.updated_at > d).map(([path, x]) => ({ path, ...x })).sort((a, b) => a.updated_at < b.updated_at ? -1 : 1)];
     }
@@ -52,14 +58,14 @@ export async function aparelho(srv, { agora = '2027-01-13T12:00:00-03:00', ses =
     if (u.host !== 'banco.test' || !ap.rede) return r.abort();
     const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 200, headers: h });
-    const [status, corpo] = srv.atende(r.request());
+    const [status, corpo] = await srv.atende(r.request());
     return r.fulfill({ status, headers: h, contentType: 'application/json', body: corpo === null ? '' : JSON.stringify(corpo) });
   });
   const p0 = await ctx.newPage(); await p0.goto('https://app.test/vazia');
   await p0.evaluate(([s, e]) => { if (s) localStorage.setItem('md.ses', JSON.stringify(s)); if (e) localStorage.setItem('md.esp', JSON.stringify(e)) }, [ses, esp]); await p0.close();
   ap.aba = async (hash = '') => {
     const p = await ctx.newPage(); p.on('pageerror', e => ap.erros.push(e.message)); await p.clock.setFixedTime(new Date(agora));
-    await p.goto('https://app.test/' + hash); await p.evaluate(() => MD.sync()); await p.waitForTimeout(80); return p;
+    await p.goto('https://app.test/' + hash); await p.evaluate(() => MD.sync()); await p.waitForTimeout(150); return p;
   };
   return ap;
 }

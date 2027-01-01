@@ -1,5 +1,7 @@
 .gradle/
 build/
 local.properties
-meus-dados.json
+meus-dados*.json
+meu-dinheiro*.json
+moneya-*.json
 *.apk
