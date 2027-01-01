@@ -22,6 +22,10 @@
   // docs: os dados. out: o que falta enviar, com a versão de antes da edição (b). ver: versão no servidor. conf: valores daqui que bateram com outro aparelho.
   let D, out, ver, conf, cur, rodando = null, outraVez = false, estado = 'Aguardando', veio = false;
   const le = () => { const s = { ...VAZIO(), ...G(K, {}) }; D = s.docs; out = s.out; ver = s.ver; conf = s.conf; cur = s.cur }; le();
+  // Cofre (só na particular). U+'cofre': registro público com a chave embrulhada. U+'chave': a chave aberta, só neste aparelho.
+  const COFRE = 'cofre/main', registro = () => esp ? null : G(U + 'cofre', null), chave = () => esp ? null : G(U + 'chave', null);
+  const exigeChave = () => { if (registro() && !chave()) throw Object.assign(new Error('Cofre trancado'), { trancado: true }) };
+  let fechados = 0; // linhas que a chave daqui não abriu
   const subs = new Set(), ouvintes = new Set();
   // Uma gravação só: ou salva tudo, ou nada muda.
   const grava = () => { try { S(K, { docs: D, out, ver, conf, cur }) } catch (e) { le(); throw Object.assign(new Error('Sem espaço no aparelho'), { cheio: true, causa: e }) } };
@@ -86,21 +90,42 @@
     D[p] = m; return !igual(m, L);
   }
   async function recebe() {
+    exigeChave();
     const desde = cur === INI ? INI : new Date(Date.parse(cur) - 120000).toISOString(), mud = new Set();
     for (let i = 0; ; i += 1000) {
       const l = await rest(`${T}?select=path,data,apagado,updated_at&updated_at=gt.${encodeURIComponent(desde)}&order=updated_at.asc,path.asc&limit=1000&offset=${i}`);
-      le();
-      for (const x of l) { if (x.updated_at > cur || cur === INI) cur = x.updated_at; if (junta(x)) mud.add(x.path) }
+      if (!esp) {
+        let reg = l.find(x => x.path === COFRE)?.data;
+        if (!reg && !registro() && l.some(x => Cofre.fechado(x.data))) reg = (await rest(`${T}?select=path,data&path=eq.${encodeURIComponent(COFRE)}`))[0]?.data;
+        if (reg) S(U + 'cofre', reg);
+        exigeChave(); // sem a chave, não aplica nem envia nada
+      }
+      const k = chave(), claras = new Set();
+      await Promise.all(l.map(async x => {
+        if (x.apagado || !x.data || x.path === COFRE) return;
+        if (!Cofre.fechado(x.data)) { if (k) claras.add(x.path); return }
+        try { x.data = await Cofre.le(k, dono, x.path, x.data) } catch { x.ilegivel = true }
+      }));
+      le(); if (i === 0 && desde === INI) fechados = 0;
+      for (const x of l) {
+        if (x.updated_at > cur || cur === INI) cur = x.updated_at;
+        if (x.path === COFRE) continue;
+        if (x.ilegivel) { fechados++; continue }
+        if (junta(x)) mud.add(x.path);
+        // Ainda está aberta na nuvem: reenvia criptografada. É assim que os dados antigos entram no cofre, uma linha por vez.
+        if (claras.has(x.path) && x.path in D && !out[x.path]) out[x.path] = { n: novo(), b: copia(x.data) };
+      }
       grava(); if (l.length < 1000) break;
     }
     if (mud.size) avisa(mud);
   }
   // Só grava no servidor se ninguém mudou a linha desde a última leitura. Se mudou, fica pendente pra juntar na próxima volta.
   async function envia() {
-    le();
+    le(); exigeChave(); const k = chave();
     const quem = esp ? esp.id : dono, fila = Object.keys(out).map(p => ({ p, n: out[p].n, d: D[p] ?? null, v: ver[p] }));
     let erro = null;
-    const linha = f => ({ [DONO]: quem, path: f.p, data: f.d, apagado: f.d === null });
+    await Promise.all(fila.map(async f => { f.e = k && f.d !== null ? await Cofre.fecha(k, dono, f.p, f.d) : f.d })); // f.e é o que sai do aparelho
+    const linha = f => ({ [DONO]: quem, path: f.p, data: f.e, apagado: f.d === null });
     const feito = (fs, l) => {
       le();
       for (const x of l || []) { const f = fs.find(f => f.p === x.path), o = out[x.path]; ver[x.path] = x.updated_at; if (o) { if (o.n === f.n) delete out[x.path]; else { o.b = f.d; delete o.velho } } }
@@ -111,16 +136,16 @@
     const insere = fs => rest(`${T}?on_conflict=${DONO},path&select=path,updated_at`, { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify(fs.map(linha)) });
     const novos = fila.filter(f => !f.v), velhos = fila.filter(f => f.v);
     for (let i = 0; i < novos.length; i += 200) { const g = novos.slice(i, i + 200); if (!await tenta(g, () => insere(g)) && g.length > 1) for (const f of g) await tenta([f], () => insere([f])) }
-    for (let i = 0; i < velhos.length; i += 6) await Promise.all(velhos.slice(i, i + 6).map(f => tenta([f], () => rest(`${T}?${DONO}=eq.${quem}&path=eq.${encodeURIComponent(f.p)}&updated_at=eq.${encodeURIComponent(f.v)}&select=path,updated_at`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ data: f.d, apagado: f.d === null }) }))));
+    for (let i = 0; i < velhos.length; i += 6) await Promise.all(velhos.slice(i, i + 6).map(f => tenta([f], () => rest(`${T}?${DONO}=eq.${quem}&path=eq.${encodeURIComponent(f.p)}&updated_at=eq.${encodeURIComponent(f.v)}&select=path,updated_at`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ data: f.e, apagado: f.d === null }) }))));
     if (erro) throw erro;
   }
   const rodada = () => trava('md-sync-' + K, async () => { for (let i = 0; i < 4; i++) { await recebe(); veio = true; if (!Object.keys(out).length) return; await envia(); if (!Object.keys(out).length) return } });
-  const falhou = e => { const tem = Object.keys(out).length; return ses?.vencida ? 'Entre de novo' : e.cheio ? 'Sem espaço no aparelho. Tira a foto de fundo e tenta de novo' : e.status ? `O servidor recusou (erro ${e.status})` + (tem ? '. O que falta enviar continua salvo aqui' : '') : tem ? 'Salvo no aparelho. Envio quando a internet voltar' : 'Sem conexão' };
+  const falhou = e => { const tem = Object.keys(out).length; return ses?.vencida ? 'Entre de novo' : e.trancado ? 'Falta abrir o cofre' : e.cheio ? 'Sem espaço no aparelho. Tira a foto de fundo e tenta de novo' : e.status ? `O servidor recusou (erro ${e.status})` + (tem ? '. O que falta enviar continua salvo aqui' : '') : tem ? 'Salvo no aparelho. Envio quando a internet voltar' : 'Sem conexão' };
   function sync() {
     if (!ses || ses.vencida || ses.uid !== dono || problema()) return Promise.resolve();
     if (rodando) { outraVez = true; return rodando }
     diz('Sincronizando');
-    rodando = rodada().then(() => diz(Object.keys(out).length ? 'Ainda falta enviar. Tento de novo já já' : 'Sincronizado')).catch(e => diz(falhou(e))).finally(() => { rodando = null; if (outraVez) { outraVez = false; sync() } });
+    rodando = rodada().then(() => diz(Object.keys(out).length ? 'Ainda falta enviar. Tento de novo já já' : fechados ? 'Sincronizado, mas tem dado que este aparelho não conseguiu abrir' : 'Sincronizado')).catch(e => { diz(falhou(e)); if (e.trancado) window.dispatchEvent(new Event('cofre')) }).finally(() => { rodando = null; if (outraVez) { outraVez = false; sync() } });
     return rodando;
   }
   const marca = (p, v) => {
@@ -143,9 +168,41 @@
       return { onSnapshot: cb => assina(dentro, () => ({ docs: Object.keys(D).filter(dentro).sort().map(foto) }), cb) };
     }
   };
+  const pede = (q, o) => rest(`${T}?${q}`, o), travado = f => trava('md-sync-' + K, f);
+  const cofre = {
+    /** 'nao' (desligado), 'trancado' (falta a senha neste aparelho) ou 'aberto'. */
+    estado: () => !registro() ? 'nao' : chave() ? 'aberto' : 'trancado',
+    /** Prepara sem gravar nada: a pessoa anota o código antes de `liga`. */
+    prepara: async senha => {
+      if (esp) throw new Error('O cofre é só da conta particular');
+      let ok = true; await rodada().catch(() => { ok = false });
+      if (registro() && !chave()) throw new Error('O cofre já foi ligado em outro aparelho');
+      if (!ok || Object.keys(out).length) throw new Error('Preciso sincronizar tudo antes. Confere a internet e tenta de novo');
+      return Cofre.cria(senha, dono, chave() || undefined);
+    },
+    liga: async c => {
+      await travado(async () => {
+        const l = await pede('on_conflict=user_id,path&select=path', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' }, body: JSON.stringify([{ user_id: dono, path: COFRE, data: c.reg, apagado: false }]) });
+        le(); cur = INI; grava(); // relê tudo pra achar o que ainda está aberto na nuvem
+        if (!l.length) return; // outro aparelho ligou antes: vale o cofre de lá
+        S(U + 'cofre', c.reg); S(U + 'chave', c.chave);
+      });
+      await sync(); await sync(); if (chave() !== c.chave) throw new Error('O cofre já foi ligado em outro aparelho. Usa a senha de lá');
+    },
+    /** A chave dos dados continua a mesma, só muda quem a abre. */
+    troca: async c => {
+      if (!chave() || c.chave !== chave()) throw new Error('Abre o cofre primeiro');
+      const l = await pede(`user_id=eq.${dono}&path=eq.${encodeURIComponent(COFRE)}&select=path`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ data: c.reg, apagado: false }) });
+      if (!l.length) throw new Error('A nuvem não aceitou a troca. Continua valendo a senha antiga'); S(U + 'cofre', c.reg);
+    },
+    abre: async segredo => { // busca o registro de novo: a senha pode ter mudado em outro aparelho
+      const reg = (await pede(`select=path,data&path=eq.${encodeURIComponent(COFRE)}`))[0]?.data || registro(), k = reg && await Cofre.abre(reg, segredo, dono);
+      if (!k) return false; S(U + 'cofre', reg); S(U + 'chave', k); await sync(); return true;
+    }
+  };
   window.claude = { use: async nome => nome === 'db' ? db : null };
   window.MD = {
-    db, sync, problema, estado: () => estado, veio: () => veio, ouve: f => ouvintes.add(f), logada: () => !!ses && !ses.vencida, email: () => ses?.email || '', vazio: () => !D['config/main'], pendentes: () => minhas().reduce((a, k) => a + Object.keys(G(k, {}).out || {}).length, 0),
+    db, sync, problema, cofre, estado: () => estado, veio: () => veio, ouve: f => ouvintes.add(f), logada: () => !!ses && !ses.vencida, email: () => ses?.email || '', vazio: () => !D['config/main'], pendentes: () => minhas().reduce((a, k) => a + Object.keys(G(k, {}).out || {}).length, 0),
     nomeParticular: () => G(U + 'p', {}).docs?.['config/main']?.nome || '',
     entrar: (email, password) => auth('token?grant_type=password', { email, password }), criar: (email, password) => auth('signup', { email, password }),
     tem: p => p in D, lista: c => Object.keys(D).filter(p => p.startsWith(c + '/')).map(p => D[p]),

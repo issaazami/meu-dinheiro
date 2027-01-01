@@ -9,6 +9,11 @@ const FORA = /pagamento (de |da |recebido)?\s*(de |da )?fatura|pagamento recebid
 type Acesso = { client_id: string; client_secret: string; itens: string[] };
 const UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const chave = () => { const v = env("SUPABASE_SERVICE_ROLE_KEY"); if (v) return v; try { return JSON.parse(env("SUPABASE_SECRET_KEYS")).default } catch { return "" } };
+// O Client Secret fica criptografado na tabela. A chave sai da chave secreta do projeto, que não fica no banco.
+const b64 = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b))), un64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const cofre = async () => crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode("moneya-banco|" + chave())), "AES-GCM", false, ["encrypt", "decrypt"]);
+const fecha = async (uid: string, t: string) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return `v1.${b64(iv)}.${b64(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode(uid) }, await cofre(), new TextEncoder().encode(t)))}` };
+const abre = async (uid: string, t: string) => { const [, iv, ct] = t.split("."); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: un64(iv), additionalData: new TextEncoder().encode(uid) }, await cofre(), un64(ct))) };
 async function tabela(q: string, o: RequestInit = {}) {
   const k = chave(), h: Record<string, string> = { apikey: k, "Content-Type": "application/json", ...(o.headers as Record<string, string>) };
   if (k.startsWith("eyJ")) h.Authorization = "Bearer " + k;
@@ -35,6 +40,9 @@ Deno.serve(async (req: Request) => {
     } else {
       acesso = (await tabela("?select=client_id,client_secret,itens&user_id=eq." + u.id))[0];
       if (!acesso) return diz(400, { erro: "O banco ainda não foi conectado" });
+      if (acesso.client_secret.startsWith("v1.")) {
+        try { acesso.client_secret = await abre(u.id, acesso.client_secret) } catch { return diz(400, { erro: "Desconecta e conecta o banco de novo" }) }
+      } else await tabela("?user_id=eq." + u.id, { method: "PATCH", body: JSON.stringify({ client_secret: await fecha(u.id, acesso.client_secret) }) }); // salvo antes da criptografia
     }
 
     const limite = Date.now() - 31 * 864e5, pedido = /^\d{4}-\d\d-\d\d$/.test(corpo.desde) ? Date.parse(corpo.desde + "T00:00:00-03:00") : limite;
@@ -52,7 +60,7 @@ Deno.serve(async (req: Request) => {
         if (!n) return diz(400, { erro: "Não achei contas no itemId que começa com " + item.slice(0, 6) });
         bancos.push(item);
       }
-      await tabela("?on_conflict=user_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ user_id: u.id, ...acesso }) });
+      await tabela("?on_conflict=user_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify({ user_id: u.id, ...acesso, client_secret: await fecha(u.id, acesso.client_secret) }) });
       return diz(200, { ok: true, bancos: bancos.length });
     }
 

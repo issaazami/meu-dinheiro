@@ -1,4 +1,4 @@
-const N = 'md-5', F = ['./', 'index.html', 'config.js', 'sync.js', 'extra.js', 'cartoes.js', 'icone-192.png', 'manifest.webmanifest'];
+const N = 'md-6', F = ['./', 'index.html', 'config.js', 'cofre.js', 'sync.js', 'app.js', 'cartoes.js', 'extra.js', 'cofre-tela.js', 'icone-192.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(N).then(c => c.addAll(F)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== N).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
