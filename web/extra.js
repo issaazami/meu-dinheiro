@@ -1,26 +1,36 @@
 // Login, ajustes e (no app Android) lembrete e gastos vindos do banco (Open Finance).
 (() => {
   const A = window.Android, $ = i => document.getElementById(i);
+  const ic = (n, c = '') => `<svg class="ic${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`, ir = ic('dir', ' ir'), X = `<button class="rd" data-x aria-label="Fechar">${ic('fecha')}</button>`;
   document.head.insertAdjacentHTML('beforeend', `<style>
-  dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);width:min(440px,calc(100vw - 28px));padding:24px;max-height:90vh;overflow:auto}dialog::backdrop{background:#06231acc}
+  dialog{border:0;border-radius:30px 30px 0 0;background:var(--card);color:var(--ink);width:100%;max-width:520px;margin:auto auto 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom,0px));max-height:90dvh;overflow:auto;overscroll-behavior:contain}dialog[open]{animation:sobe .4s cubic-bezier(.2,.9,.2,1)}dialog::backdrop{background:#06231a99}@keyframes sobe{from{transform:translateY(60%);opacity:0}}
+  @media(min-width:640px){dialog{margin:auto;border-radius:30px;padding:28px;max-width:460px}@keyframes sobe{from{transform:translateY(24px);opacity:0}}}
   dialog h2{margin:0 0 8px;font-size:26px;line-height:1.1}dialog form,dialog .p{display:grid;gap:12px;margin-top:14px}dialog button.s{background:var(--ink);color:var(--on)}
-  #eng{margin-top:16px;width:100%;background:none;font-size:15px}.ach{border-top:1px solid var(--track);padding:12px 0}.ach p{font-size:15px;margin-bottom:8px;overflow-wrap:anywhere}.ach div{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:6px}.ach button{padding:8px 4px;font-size:14px}</style>`);
+  dialog [hidden]{display:none!important}dialog h3{margin:22px 0 8px;font-size:15px;font-weight:600;opacity:.75}.cab{display:flex;justify-content:space-between;align-items:center;gap:12px}.cab h2{margin:0}dialog .lst{display:grid;gap:2px;border-radius:20px;overflow:hidden}dialog .lst>*{background:var(--soft);border-radius:6px;min-height:58px;padding:8px 16px;width:100%;display:flex;align-items:center;gap:14px;text-align:left;font-size:16px;font-weight:600}.lst .ir{margin-left:auto;opacity:.6}.lst label{justify-content:space-between}dialog .lst label :is(input,select){width:auto;max-width:50%;background:none;text-align:right;padding:8px 0;font-weight:400}
+  #s-est{display:flex;align-items:center;gap:14px;margin:18px 0}#s-est>span{flex:none;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:var(--g);color:var(--card)}#s-est .ic{width:28px;height:28px}#s-est[data-s=alerta]>span{background:var(--hot)}#s-est[data-s=indo]>span{background:var(--y);color:#3a2800}#a-st{font-weight:800;font-size:19px;line-height:1.2}
+  .ach{border-top:1px solid var(--track);padding:12px 0}.ach p{font-size:15px;margin-bottom:8px;overflow-wrap:anywhere}.ach div{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:6px}.ach button{padding:8px 4px;font-size:14px}</style>`);
   document.body.insertAdjacentHTML('beforeend', `
   <dialog id="dl1"><h2>MoneYA</h2><p>Use a mesma conta no site e no celular.</p><form id="lf"><label>E-mail<input id="l-e" type="email" autocomplete="username" required></label><label>Senha<input id="l-s" type="password" autocomplete="current-password" minlength="8" required></label><button class="s">Entrar</button><button type="button" id="l-c">Criar conta</button><p id="l-m" role="status"></p></form></dialog>
-  <dialog id="dl2"><h2>Ajustes</h2><p id="a-st" role="status"></p><p id="a-em"></p><p id="a-dica" style="margin-top:10px;font-weight:600"></p><div class="p">
-    <div id="a-and" class="p" hidden><label>Lembrete todo dia às<input id="a-h" type="time"></label></div>
-    <label>Como o app fala<select id="a-voz"><option value="ela">Diva debochada 💅</option><option value="leve">Leve e engraçado</option></select></label><label>Nome da renda extra<input id="a-exn" maxlength="24"></label><button id="a-i">Importar dados</button><input id="a-f" type="file" accept=".json,application/json,text/plain" hidden><button id="a-x">Exportar cópia</button><button id="a-s">Sair da conta</button><button class="s" id="a-ok">Fechar</button></div></dialog>`);
+  <dialog id="dl2" data-fecha aria-labelledby="t-aj"><div class="cab"><h2 id="t-aj">Ajustes</h2>${X}</div>
+    <h3>Seu app</h3><div class="lst"><button id="a-eu">${ic('pincel')}Nome, foto e cores${ir}</button><label>Como o app fala<select id="a-voz"><option value="ela">Diva debochada 💅</option><option value="leve">Leve e engraçado</option></select></label><label>Nome da renda extra<input id="a-exn" maxlength="24" placeholder="Renda extra"></label><label id="a-and" hidden>Lembrete todo dia às<input id="a-h" type="time"></label></div>
+    <h3>Seus dados</h3><div class="lst"><button id="a-sy">${ic('sinc')}Sincronização e bancos${ir}</button><button id="a-i">${ic('sobe')}Importar dados</button><button id="a-x">${ic('baixa')}Exportar cópia</button></div><input id="a-f" type="file" accept=".json,application/json,text/plain" hidden><p id="a-im" role="status" style="margin-top:10px"></p>
+    <h3 id="a-em"></h3><div class="lst"><button id="a-s">${ic('sai')}<span>Sair da conta</span></button></div></dialog>
+  <dialog id="dl11" data-fecha aria-labelledby="t-si"><div class="cab"><h2 id="t-si">Sincronização</h2>${X}</div>
+    <div id="s-est"><span>${ic('sinc', ' gira')}</span><div><p id="a-st" role="status"></p><p id="s-qd"></p></div></div>
+    <button class="s" id="s-ja" style="width:100%">Sincronizar agora</button><p id="a-dica" role="status" style="margin-top:12px;font-weight:600"></p>
+    <div id="s-bk"><h3>Bancos</h3><div class="lst"><button id="a-b">${ic('banco')}Conectar meus bancos${ir}</button><button id="a-d">${ic('banco')}<span>Desconectar bancos</span></button></div></div></dialog>`);
   document.body.insertAdjacentHTML('beforeend', `
   <dialog id="dl3"><h2>Conectar meus bancos</h2><p>É só uma vez. Você autoriza no app do banco, e a senha dele nunca passa por aqui.</p>
     <a id="b-l" href="https://passport.pluggy.ai" target="_blank" rel="noopener" style="display:block;margin-top:14px;padding:12px;border-radius:14px;background:var(--ink);color:var(--on);text-align:center;font-weight:600;text-decoration:none">1. Abrir o Passport</a>
     <p style="margin-top:12px">2. Lá, conecta os bancos, abre <b>Acesso via API</b> e copia os códigos pra cá:</p>
     <form id="bf" autocomplete="off"><label>Client ID<input id="b-i" required autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>Client Secret<input id="b-s" type="password" required autocomplete="new-password"></label><label>itemId de cada banco, separados por vírgula<input id="b-t" required autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="s">3. Conectar</button><button type="button" id="b-f">Fechar</button><p id="b-m" role="status"></p></form></dialog>`);
-  $('hoje').insertAdjacentHTML('beforeend', '<button id="eng">Ajustes e sincronização</button>');
+  // Painéis com data-fecha fecham no X ou tocando fora. Login e primeiros passos, não.
+  document.addEventListener('click', e => { const x = e.target.closest('[data-x]'), d = x ? x.closest('dialog') : e.target.matches?.('dialog[data-fecha]') && e.target; if (!d) return; const r = d.getBoundingClientRect(); if (x || e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) d.close() });
   $('pia').insertAdjacentHTML('afterend', '<div class="card" id="achei" hidden><b>Achei no banco</b><p>Escolhe a categoria ou ignora.</p><div id="achl"></div></div>');
 
   // Particular ou conjunta
-  document.head.insertAdjacentHTML('beforeend', '<style>#mod{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--track);border-radius:16px;padding:4px;margin-bottom:18px}#mod button{background:none;min-height:44px}#mod [aria-pressed=true]{background:var(--ink);color:var(--on)}#cod{font-size:26px;font-weight:800;letter-spacing:.06em;text-align:center;user-select:all}</style>');
-  $('marca').insertAdjacentHTML('afterend', `<div id="mod" role="group" aria-label="Qual conta"><button data-e="p" aria-pressed="${!MD.esp()}">Particular</button><button data-e="c" aria-pressed="${!!MD.esp()}">Conjunta</button></div>`);
+  document.head.insertAdjacentHTML('beforeend', '<style>#mod{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--track);border-radius:16px;padding:4px;margin:0 auto 18px;max-width:330px}#mod button{background:none;min-height:44px;font-size:15px}#mod [aria-pressed=true]{background:var(--ink);color:var(--on)}#cod{font-size:26px;font-weight:800;letter-spacing:.06em;text-align:center;user-select:all}</style>');
+  $('hoje').firstElementChild.insertAdjacentHTML('afterbegin', `<div id="mod" role="group" aria-label="Qual conta"><button data-e="p" aria-pressed="${!MD.esp()}">Particular</button><button data-e="c" aria-pressed="${!!MD.esp()}">Conjunta</button></div>`);
   document.body.insertAdjacentHTML('beforeend', `
   <dialog id="dl5"><h2>Deseja abrir uma conta conjunta?</h2><p>É um espaço separado, pras contas que vocês dividem. O seu particular continua só seu.</p>
     <form id="ja"><label>Nome da conta<input id="j-n" maxlength="30" placeholder="Nossa casa" required></label><button class="s">Abrir conta conjunta</button></form>
@@ -70,7 +80,7 @@
   const fundo = () => { const f = MD.lista('fundo')[0], e = $('fdo'); e.hidden = !(f && FOTO.test(f.img)); if (e.hidden) return; const v = `color-mix(in srgb,var(--bg) ${Math.min(95, Math.max(40, +f.veu || 75))}%,transparent)`; e.style.backgroundImage = `linear-gradient(${v},${v}),url("${f.img}")` };
   MD.cara(MD.lista('config')[0] || {}); MD.db.collection('fundo').onSnapshot(fundo);
   document.body.insertAdjacentHTML('beforeend', `
-  <dialog id="dl7"><h2>Do seu jeito</h2><div class="p"><label>Nome<input id="p-n" maxlength="30"></label>
+  <dialog id="dl7" data-fecha aria-labelledby="t-je"><div class="cab"><h2 id="t-je">Do seu jeito</h2>${X}</div><div class="p"><label>Nome<input id="p-n" maxlength="30"></label>
     <b>Avatar</b><div id="avs"></div><button id="p-f">Usar uma foto</button><input id="p-a" type="file" accept="image/*" hidden>
     <b>Cor</b><div id="cores"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>Minha cor<input id="p-c1" type="color"></label><label>Cor de destaque<input id="p-c2" type="color"></label></div>
@@ -86,9 +96,9 @@
   $('p-ok').onclick = () => $('dl7').close();
   $('p-c1').onchange = e => muda({ tema: 'livre', cor: e.target.value }); $('p-c2').onchange = e => muda({ cor2: e.target.value });
   $('p-g').onclick = () => $('p-b').click();
-  const fd = () => { const f = MD.lista('fundo')[0]; $('p-vb').hidden = !f; $('p-g').textContent = f ? 'Trocar a foto de fundo' : 'Colocar uma foto de fundo'; if (f) $('p-v').value = f.veu || 75 };
+  const fd = () => { const f = MD.lista('fundo')[0]; $('p-vb').hidden = !f; $('p-g').textContent = f ? 'Trocar a foto de fundo' : 'Colocar uma foto de fundo'; if (f) { $('p-v').value = f.veu || 75; pv() } }, pv = () => $('p-v').style.setProperty('--p', ($('p-v').value - 40) / 55 * 100 + '%');
   $('marca').addEventListener('click', fd);
-  $('p-v').oninput = e => { const f = MD.lista('fundo')[0], v = `color-mix(in srgb,var(--bg) ${e.target.value}%,transparent)`; if (f && FOTO.test(f.img)) $('fdo').style.backgroundImage = `linear-gradient(${v},${v}),url("${f.img}")` };
+  $('p-v').oninput = e => { pv(); const f = MD.lista('fundo')[0], v = `color-mix(in srgb,var(--bg) ${e.target.value}%,transparent)`; if (f && FOTO.test(f.img)) $('fdo').style.backgroundImage = `linear-gradient(${v},${v}),url("${f.img}")` };
   $('p-v').onchange = e => MD.db.doc('fundo/main').update({ veu: +e.target.value });
   $('p-x').onclick = async () => { await MD.db.doc('fundo/main').delete(); fd() };
   // Reduz a foto antes de guardar
@@ -109,16 +119,29 @@
   $('l-c').onclick = () => $('lf').reportValidity() && vai(MD.criar);
   $('dl1').addEventListener('cancel', e => e.preventDefault());
 
-  const abre = () => { $('a-st').textContent = MD.estado() + '.'; $('a-em').textContent = MD.email(); if (A) { $('a-and').hidden = false; $('a-h').value = A.lembrete(); } $('dl2').open || $('dl2').showModal() };
-  const cf = () => MD.lista('config')[0] || {};
+  const cf = () => MD.lista('config')[0] || {}, mostra = id => $(id).open || $(id).showModal();
+  const abre = () => { $('a-em').textContent = MD.email(); $('a-voz').value = cf().voz || 'ela'; $('a-exn').value = cf().extraNome || ''; if (A) { $('a-and').hidden = false; $('a-h').value = A.lembrete(); } mostra('dl2') };
+  const abreSinc = () => { pintaE(); mostraD(); mostra('dl11') };
   [['a-voz', 'voz'], ['a-exn', 'extraNome']].forEach(([i, k]) => $(i).onchange = e => MD.vazio() || MD.db.doc('config/main').update({ [k]: e.target.value.trim() }));
-  $('eng').onclick = () => { $('a-voz').value = cf().voz || 'ela'; $('a-exn').value = cf().extraNome || ''; abre() }; $('a-ok').onclick = () => $('dl2').close(); MD.ouve(t => $('a-st').textContent = t + '.');
+  $('eng').onclick = () => { $('a-im').textContent = ''; abre() }; $('sinc').onclick = () => { $('a-dica').textContent = ''; abreSinc() };
+  $('a-eu').onclick = () => { $('dl2').close(); $('marca').click() }; $('a-sy').onclick = () => { $('dl2').close(); $('sinc').click() };
+  // O app confere a nuvem a cada 20 segundos: só mostra que está sincronizando quando demora ou quando a pessoa pediu.
+  let quando = 0, tE = 0; const preso = () => MD.cofre?.estado() === 'trancado';
+  const pintaE = () => {
+    const t = MD.estado(), s = t === 'Sincronizado' ? 'ok' : /^(Sincronizando|Aguardando)$/.test(t) ? 'indo' : 'alerta';
+    $('sinc').dataset.s = $('s-est').dataset.s = s; $('a-st').textContent = s === 'ok' ? 'Tudo sincronizado' : s === 'indo' ? 'Sincronizando…' : t + '.';
+    $('s-qd').textContent = quando ? 'Última vez às ' + new Date(quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+    $('sinc').setAttribute('aria-label', 'Sincronização: ' + $('a-st').textContent); $('s-ja').textContent = !MD.logada() ? 'Entrar de novo' : preso() ? 'Abrir o cofre' : 'Sincronizar agora';
+  };
+  MD.ouve(t => { clearTimeout(tE); if (t === 'Sincronizado') quando = Date.now(); if (t === 'Sincronizando') tE = setTimeout(pintaE, 700); else pintaE() });
+  if (MD.estado() === 'Sincronizado') quando = Date.now();
+  $('s-ja').onclick = async () => { if (!MD.logada()) { $('dl11').close(); return mostra('dl1') } if (preso()) { $('dl11').close(); return $('a-c').click() } const b = $('s-ja'); b.disabled = true; $('a-dica').textContent = ''; try { const s = MD.sync(); pintaE(); await s; if (!MD.esp() && MD.tem('banco/main')) await confere(true) } finally { b.disabled = false; pintaE() } };
   $('a-i').onclick = () => $('a-f').click();
   // Importar: mostra o que vai mudar antes de gravar.
   document.body.insertAdjacentHTML('beforeend', '<dialog id="dl8"><h2>Importar dados</h2><p id="q-d" style="font-weight:600"></p><p id="q-t" style="margin-top:8px"></p><p id="q-r" class="hot" style="margin-top:8px"></p><div class="p"><button class="s" id="q-n">Só pôr o que falta</button><button id="q-s">Trocar também o que está diferente</button><button id="q-c">Cancelar</button></div></dialog>');
   const quantos = (n, a, b) => `${n} ${n === 1 ? a : b}`;
   let texto = '';
-  const importa = async trocar => { try { const n = MD.importar(texto, { trocar, misturar: true }); $('dl8').close(); abre(); $('a-st').textContent = quantos(n, 'item importado', 'itens importados') + '. Enviando…'; await MD.sync(); location.reload() } catch (x) { $('q-r').textContent = x.message + '.' } };
+  const importa = async trocar => { try { const n = MD.importar(texto, { trocar, misturar: true }); $('dl8').close(); abre(); $('a-im').textContent = quantos(n, 'item importado', 'itens importados') + '. Enviando…'; await MD.sync(); location.reload() } catch (x) { $('q-r').textContent = x.message + '.' } };
   $('a-f').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try {
@@ -128,7 +151,7 @@
       $('q-r').textContent = r.mistura ? (MD.esp() ? 'Cuidado: esse arquivo é de uma conta particular. Quem está na conjunta vai ver tudo.' : 'Cuidado: esse arquivo é de uma conta conjunta.') : '';
       $('q-n').hidden = !r.novos.length; $('q-s').hidden = !r.outros.length; if (!r.novos.length && !r.outros.length) $('q-t').textContent = 'Você já tem tudo que está nesse arquivo.';
       $('dl8').showModal();
-    } catch (x) { $('a-st').textContent = x instanceof SyntaxError ? 'Não consegui ler esse arquivo.' : x.message }
+    } catch (x) { $('a-im').textContent = x instanceof SyntaxError ? 'Não consegui ler esse arquivo.' : x.message }
   };
   $('q-n').onclick = () => importa(false); $('q-s').onclick = () => importa(true); $('q-c').onclick = () => $('dl8').close();
 
@@ -142,7 +165,7 @@
     d.append(p, g); return d })) };
   addEventListener('conflitos', conflitos); setTimeout(conflitos);
   $('a-x').onclick = () => { if (A) return A.exportar(MD.exportar()); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([MD.exportar()], { type: 'application/json' })); a.download = `moneya-${MD.esp() ? 'conjunta' : 'particular'}-${loc(Date.now())}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) };
-  $('a-s').onclick = e => { const b = e.target; if (b.dataset.ok) return MD.sair(); b.dataset.ok = 1; b.textContent = MD.pendentes() ? 'Tem gasto não enviado. Sair mesmo?' : 'Sair mesmo?'; setTimeout(() => { delete b.dataset.ok; b.textContent = 'Sair da conta' }, 4000) };
+  $('a-s').onclick = e => { const b = $('a-s').lastElementChild; if (b.dataset.ok) return MD.sair(); b.dataset.ok = 1; b.textContent = MD.pendentes() ? 'Tem gasto não enviado. Sair mesmo?' : 'Sair mesmo?'; setTimeout(() => { delete b.dataset.ok; b.textContent = 'Sair da conta' }, 4000) };
   if (A) { $('a-h').onchange = e => e.target.value && A.definirLembrete(e.target.value); }
 
   const loc = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') };
@@ -165,14 +188,13 @@
     try {
       const o = await MD.banco({ desde: MD.lista('banco')[0].desde }); vindos = o.gastos; const n = achados();
       if (mostra) $('a-dica').textContent = (n ? n + ' gasto' + (n > 1 ? 's' : '') + ' pra confirmar na tela Hoje.' : 'Nada novo. O banco atualiza uma vez por dia.') + (o.parcial ? ' Tinha gasto demais pra trazer tudo, então confere no app do banco se falta algum.' : '') + (o.falhas.length ? ' Uma conexão não respondeu, pode precisar autorizar de novo no Pluggy.' : '');
-    } catch (e) { if (mostra) $('a-dica').textContent = /fetch/i.test(e.message) ? 'Sem conexão, ou a função banco ainda não existe no Supabase.' : e.message } finally { buscando = false; if ($('a-b')) $('a-b').textContent = MD.tem('banco/main') ? 'Sincronizar o banco' : 'Conectar meus bancos' }
+    } catch (e) { if (mostra) $('a-dica').textContent = /fetch/i.test(e.message) ? 'Sem conexão, ou a função banco ainda não existe no Supabase.' : e.message } finally { buscando = false }
   };
-  $('a-i').insertAdjacentHTML('beforebegin', '<button id="a-b">' + (MD.tem('banco/main') ? 'Sincronizar o banco' : 'Conectar meus bancos') + '</button>');
-  $('a-b').onclick = () => { if (MD.tem('banco/main')) return confere(true); $('a-ok').click(); $('b-m').textContent = ''; $('dl3').showModal() };
-  $('a-b').insertAdjacentHTML('afterend', '<button id="a-d">Desconectar bancos</button>'); const mostraD = () => { $('a-d').hidden = !MD.tem('banco/main'); if (MD.esp()) $('a-b').hidden = true }; mostraD(); $('eng').addEventListener('click', mostraD);
-  $('a-d').onclick = async e => { const b = e.target; if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Desconectar mesmo?'; setTimeout(() => { delete b.dataset.ok; b.textContent = 'Desconectar bancos' }, 4000); return } try { await MD.banco({ acao: 'desligar' }); await MD.db.doc('banco/main').delete(); vindos = []; achados(); mostraD(); $('a-b').textContent = 'Conectar meus bancos'; $('a-dica').textContent = 'Bancos desconectados. Os gastos já lançados continuam.' } catch (x) { $('a-dica').textContent = x.message } };
+  $('a-b').onclick = () => { $('dl11').close(); $('b-m').textContent = ''; $('dl3').showModal() };
+  const mostraD = () => { const tem = MD.tem('banco/main'); $('a-d').hidden = !tem; $('a-b').hidden = tem; $('s-bk').hidden = !!MD.esp() };
+  $('a-d').onclick = async e => { const b = $('a-d').lastElementChild; if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = 'Desconectar mesmo?'; setTimeout(() => { delete b.dataset.ok; b.textContent = 'Desconectar bancos' }, 4000); return } try { await MD.banco({ acao: 'desligar' }); await MD.db.doc('banco/main').delete(); vindos = []; achados(); mostraD(); $('a-dica').textContent = 'Bancos desconectados. Os gastos já lançados continuam.' } catch (x) { $('a-dica').textContent = x.message } };
   $('b-f').onclick = () => $('dl3').close();
-  $('bf').onsubmit = async e => { e.preventDefault(); $('b-m').textContent = 'Conferindo com o Pluggy…'; try { const o = await MD.banco({ acao: 'conectar', clientId: $('b-i').value, clientSecret: $('b-s').value, itens: $('b-t').value }); await MD.db.doc('banco/main').set({ desde: loc(Date.now()) }); e.target.reset(); $('b-m').textContent = `Conectado a ${o.bancos} banco${o.bancos > 1 ? 's' : ''}! Os gastos de hoje em diante vão aparecer na tela Hoje.`; $('a-b').textContent = 'Sincronizar o banco'; confere(false) } catch (x) { $('b-m').textContent = /fetch/i.test(x.message) ? 'Sem conexão, ou a função banco ainda não existe no Supabase.' : x.message + '.' } };
+  $('bf').onsubmit = async e => { e.preventDefault(); $('b-m').textContent = 'Conferindo com o Pluggy…'; try { const o = await MD.banco({ acao: 'conectar', clientId: $('b-i').value, clientSecret: $('b-s').value, itens: $('b-t').value }); await MD.db.doc('banco/main').set({ desde: loc(Date.now()) }); e.target.reset(); $('b-m').textContent = `Conectado a ${o.bancos} banco${o.bancos > 1 ? 's' : ''}! Os gastos de hoje em diante vão aparecer na tela Hoje.`; confere(false) } catch (x) { $('b-m').textContent = /fetch/i.test(x.message) ? 'Sem conexão, ou a função banco ainda não existe no Supabase.' : x.message + '.' } };
   let vez = 0; const auto = () => { if (!MD.esp() && MD.logada() && MD.tem('banco/main') && Date.now() - vez > 36e5) { vez = Date.now(); confere(false) } };
   addEventListener('focus', auto); document.addEventListener('visibilitychange', () => document.hidden || auto()); setTimeout(auto, 2500);
 
@@ -215,6 +237,6 @@
   const pb = MD.problema();
   if (pb) { $('l-m').textContent = pb; $('dl1').showModal() } else if (!MD.logada()) $('dl1').showModal();
   else MD.sync().then(async () => { if (MD.cofre.estado() === 'trancado') return; if (MD.esp() && MD.veio()) { try { const g = await MD.grupo(); if (g?.id !== MD.esp().id) { MD.esquece(MD.esp().id); return MD.trocar(g) } window.dispatchEvent(new Event('membros')) } catch {} }
-    await MD.migra(); if (!MD.vazio()) return; if (MD.veio()) comeca(); else { abre(); $('a-dica').textContent = 'Não consegui buscar seus dados. Confere a internet.' } });
+    await MD.migra(); if (!MD.vazio()) return; if (MD.veio()) comeca(); else { abreSinc(); $('a-dica').textContent = 'Não consegui buscar seus dados. Confere a internet.' } });
   if (!A && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
